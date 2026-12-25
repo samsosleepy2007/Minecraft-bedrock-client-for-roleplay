@@ -8,7 +8,6 @@ import { countMolang } from './molang.js';
 
 const dec = new TextDecoder();
 
-/** Safe folder slug from an addon file name. */
 export function slugify(name) {
   const s = String(name)
     .replace(/\.(mcaddon|mcpack|zip)$/i, '')
@@ -20,7 +19,6 @@ export function slugify(name) {
   return s || 'addon';
 }
 
-/** Flatten a zip (and nested .mcpack/.zip) into Map<path, JSZipObject>. */
 export async function flatten(data, prefix = '', out = new Map(), depth = 0) {
   const zip = await JSZip.loadAsync(data);
   const nested = [];
@@ -33,7 +31,6 @@ export async function flatten(data, prefix = '', out = new Map(), depth = 0) {
     try {
       await flatten(await f.async('uint8array'), prefix + path + '/', out, depth + 1);
     } catch {
-      /* not a zip – ignore */
     }
   }
   return out;
@@ -41,12 +38,6 @@ export async function flatten(data, prefix = '', out = new Map(), depth = 0) {
 
 const dirname = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '');
 
-/**
- * Scan one addon file.
- * @param {string} fileName
- * @param {ArrayBuffer|Uint8Array} data
- * @returns {Promise<{name:string, slug:string, armors:object[], warnings:string[], hasResourcePack:boolean}>}
- */
 export async function scanAddon(fileName, data) {
   const files = await flatten(data);
   const warnings = [];
@@ -61,7 +52,6 @@ export async function scanAddon(fileName, data) {
       warnings.push(`manifest: ${path}: ${e.message}`);
     }
   }
-  // Behavior-pack items that are wearable in an armor slot → definitely armor
   const wearable = new Set();
   for (const [path, f] of files) {
     if (!/(^|\/)items\/.*\.json$/i.test(path)) continue;
@@ -70,7 +60,6 @@ export async function scanAddon(fileName, data) {
       const slot = it?.components?.['minecraft:wearable']?.slot || '';
       if (it?.description?.identifier && /armor/.test(slot)) wearable.add(it.description.identifier);
     } catch {
-      /* ignore */
     }
   }
   const armors = [];
@@ -97,7 +86,7 @@ async function indexPack(files, root, warnings) {
   const attachables = new Map();
   const geometries = new Map();
   const controllers = new Map();
-  const animations = new Map(); // animation id → file path (for a self-contained pack)
+  const animations = new Map();
   const readJson = async (rel) => parseBedrockJson(await local.get(rel).async('string'));
   for (const rel of local.keys()) {
     if (!/\.json$/i.test(rel)) continue;
@@ -130,7 +119,6 @@ async function indexPack(files, root, warnings) {
   return { root, local, attachables, geometries, controllers, animations, findTexture };
 }
 
-/** Emissive (glowing) material used by the main render controller, e.g. { key: 'glow', material: 'entity_emissive_alpha' }. */
 function findGlow(d, rc) {
   const mats = d.materials || {};
   const keys = [];
@@ -185,7 +173,6 @@ function describeArmor(att, rel, pack, warnings) {
   };
 }
 
-/** Fill texW/texH by reading PNG header (cheap). */
 export async function readTextureSizes(armors) {
   for (const a of armors) {
     if (a.texture && canDecode(a.texture.path)) {
@@ -199,14 +186,12 @@ export async function readTextureSizes(armors) {
   return armors;
 }
 
-/** Group armors whose identifier appears in more than one addon. */
 export function findDuplicates(armors) {
   const m = new Map();
   for (const a of armors) m.set(a.identifier, [...(m.get(a.identifier) || []), a]);
   return [...m.entries()].filter(([, l]) => l.length > 1).map(([identifier, list]) => ({ identifier, keys: list.map((a) => a.key) }));
 }
 
-/** Plain, serialisable summary for the UI. */
 export const summarize = (a) => ({
   key: a.key,
   identifier: a.identifier,

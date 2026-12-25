@@ -2,9 +2,6 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import { decode, encode } from 'fast-png';
 
-/** @typedef {{width:number,height:number,data:Uint8ClampedArray|Uint8Array}} RGBA */
-
-/** Read PNG size from IHDR without decoding. Returns null when not a PNG. */
 export function pngSize(bytes) {
   if (!bytes || bytes.length < 24) return null;
   const sig = [0x89, 0x50, 0x4e, 0x47];
@@ -13,7 +10,6 @@ export function pngSize(bytes) {
   return { width: dv.getUint32(16), height: dv.getUint32(20) };
 }
 
-/** Decode PNG → RGBA8 (pure JS, works in Web Workers and Node). */
 export function decodePng(bytes) {
   const img = decode(bytes);
   const { width, height, channels } = img;
@@ -49,12 +45,6 @@ export function encodePng(img) {
   return encode({ width: img.width, height: img.height, data: new Uint8Array(img.data.buffer, img.data.byteOffset, img.data.byteLength), channels: 4, depth: 8 });
 }
 
-/**
- * Box-filter downscale with alpha-weighted colour (avoids dark fringes).
- * @param {RGBA} img
- * @param {number} scale 1, 0.5, 0.25, 0.125
- * @param {{alphaMode?:'test'|'blend'}} opt alphaMode 'test' thresholds alpha (>=128 → 255 else 0)
- */
 export function downscale(img, scale, opt = {}) {
   const w = Math.max(1, Math.round(img.width * scale));
   const h = Math.max(1, Math.round(img.height * scale));
@@ -88,7 +78,6 @@ export function downscale(img, scale, opt = {}) {
       }
       let alpha = a / n;
       if (opt.alphaMode === 'emissive') {
-        // keep the glow mask values (e.g. alpha 10) instead of thresholding them away
         let nz = 0, sum = 0;
         for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) {
           const al = src[(yy * img.width + xx) * 4 + 3];
@@ -102,10 +91,8 @@ export function downscale(img, scale, opt = {}) {
   return { width: w, height: h, data: out };
 }
 
-/** DEBUG tint colours per LOD level (1-based index). */
 export const DEBUG_COLORS = [null, [0, 160, 255], [255, 40, 40], [40, 220, 60], [255, 200, 0], [200, 0, 255]];
 
-/** Mix RGB 60% toward colour (alpha untouched). */
 export function tint(img, rgb, amount = 0.6) {
   const d = new Uint8ClampedArray(img.data);
   for (let i = 0; i < d.length; i += 4) {
@@ -116,10 +103,8 @@ export function tint(img, rgb, amount = 0.6) {
   return { width: img.width, height: img.height, data: d };
 }
 
-/** Approx GPU memory of an RGBA8 texture incl. mipmaps (MB). */
 export const textureMB = (w, h) => (w * h * 4 * 1.333) / (1024 * 1024);
 
-/** TGA size from header (uncompressed or RLE true-colour). */
 export function tgaSize(bytes) {
   if (!bytes || bytes.length < 18) return null;
   const type = bytes[2];
@@ -127,7 +112,6 @@ export function tgaSize(bytes) {
   return { width: bytes[12] | (bytes[13] << 8), height: bytes[14] | (bytes[15] << 8) };
 }
 
-/** Decode TGA (types 2/10 true-colour 24/32-bit, 3/11 greyscale; RLE supported) → RGBA8. */
 export function decodeTga(bytes) {
   const idLen = bytes[0], cmapType = bytes[1], type = bytes[2];
   if (![2, 3, 10, 11].includes(type)) throw new Error(`Unsupported TGA type ${type}`);
@@ -174,16 +158,10 @@ export function decodeTga(bytes) {
   return { width, height, data: out };
 }
 
-/** Decode PNG or TGA by file extension. */
 export const decodeImage = (bytes, path = '') => (/\.tga$/i.test(path) ? decodeTga(bytes) : decodePng(bytes));
 export const imageSize = (bytes, path = '') => (/\.tga$/i.test(path) ? tgaSize(bytes) : pngSize(bytes));
 export const canDecode = (path = '') => /\.(png|tga)$/i.test(path);
 
-/**
- * Emissive textures keep the glow mask in alpha (low alpha = glow). When glow is switched off for a
- * level the material becomes alpha-test, so make every non-transparent pixel solid (no holes).
- * @param {boolean} cutout material keeps transparency (…emissive_alpha) → alpha 0 stays transparent
- */
 export function flattenGlow(img, cutout = true) {
   const d = new Uint8ClampedArray(img.data);
   for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 0 || !cutout ? 255 : 0;

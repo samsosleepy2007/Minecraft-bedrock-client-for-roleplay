@@ -1,21 +1,15 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// The player definition: the game's own (or the one of another add-on) with the outfits added.
 import { VANILLA_PLAYER, VANILLA_FIRST_PERSON, VANILLA_THIRD_PERSON } from './vanilla-player.js';
 
 const TP = 'controller.render.player.third_person', FP = 'controller.render.player.first_person';
 const DEF = { [TP]: VANILLA_THIRD_PERSON, [FP]: VANILLA_FIRST_PERSON };
 const SEEN = '!v.is_first_person && !v.map_face_icon && !q.is_spectator';
-export const GROUP = 4; // outfits are switched in groups: one animation for each combination of 4
+export const GROUP = 4;
 const descOf = (e) => e['minecraft:client_entity'].description;
 const entries = (l) => [].concat(l || []).flatMap((r) => (typeof r === 'string' ? [[r, '1']] : Object.entries(r || {})));
 const tidy = (s) => String(s).toLowerCase().replace(/\bvariable\./g, 'v.').replace(/\bquery\./g, 'q.').replace(/\bmath\./g, 'm.').replace(/\s+/g, '').replace(/;$/, '');
 
-/**
- * Several add-ons that each replace the player: the first one is the base, the others give what they added to the game's own.
- * @param {{from:string, entity:object, rcs:Map}[]} players
- * @returns {{entity:object, rcs:Map, notes:{from:string, code:string, detail?:string}[]}}
- */
 export function mergePlayers(players) {
   const notes = [], rcs = new Map();
   const base = structuredClone(players.length ? players[0].entity : VANILLA_PLAYER), d = descOf(base);
@@ -36,7 +30,6 @@ export function mergePlayers(players) {
     for (const k of ['initialize', 'pre_animation']) {
       const have = new Set(d.scripts[k].map(tidy)), names = new Set(d.scripts[k].map(sets).filter(Boolean)), own = new Set(V.scripts[k].map(tidy));
       const add = [].concat(x.scripts?.[k] || []).filter((l) => !have.has(tidy(l)) && !own.has(tidy(l)));
-      // a block spread over several lines only works whole
       if (add.some((l) => /[{}]/.test(l))) { if (add.join('').split('{').length !== add.join('').split('}').length) { notes.push({ from: p.from, code: 'script_block' }); continue; } d.scripts[k].push(...add); continue; }
       for (const l of add) { const n = sets(l); if (n && names.has(n) && k === 'initialize') continue; d.scripts[k].push(l); }
     }
@@ -44,7 +37,6 @@ export function mergePlayers(players) {
     for (const [k, c] of entries(x.scripts?.animate)) if (!an.has(k) && !entries(V.scripts.animate).some(([v]) => v === k)) d.scripts.animate.push(c === '1' ? k : { [k]: c });
     const rl = new Map(entries(d.render_controllers));
     for (const [k, c] of entries(x.render_controllers)) if (!rl.has(k)) d.render_controllers.push({ [k]: c });
-    // it leaves out one of the game's own drawings (e.g. to show its own body): that cannot be told apart from "older version"
     if (V.render_controllers.some((r) => !entries(x.render_controllers).some(([k]) => k in r))) notes.push({ from: p.from, code: 'draws_player' });
     notes.push({ from: p.from, code: 'second_player' });
   }
@@ -52,7 +44,6 @@ export function mergePlayers(players) {
   return { entity: base, rcs, notes };
 }
 
-/** @returns {{files:Map<string,string>, notes:object[]}} resource pack files shared by every outfit of the pack */
 export function playerFiles(base, units, token) {
   const E = base.entity, d = descOf(E), S = d.scripts, files = new Map(), extra = {}, notes = [];
   const is = (u) => `v.${token}_show${u.n} == 1`, any = (l) => '(' + l.map(is).join(' || ') + ')', arm = `v.${token}_arm`;
@@ -60,11 +51,10 @@ export function playerFiles(base, units, token) {
   for (const u of units) {
     for (const k of ['materials', 'textures', 'geometry', 'animations']) Object.assign(d[k], u[k]);
     S.initialize.push(...u.init);
-    if (u.pre.length) S.pre_animation.push(`(${is(u)}) ? {`, ...u.pre, '};'); // only what is shown is worked out
+    if (u.pre.length) S.pre_animation.push(`(${is(u)}) ? {`, ...u.pre, '};');
     for (const [k, c] of u.animate) S.animate.push({ [k]: is(u) + (c ? ` && (${c})` : '') });
   }
   const heads = units.filter((u) => u.hide === 'head'), all = units.filter((u) => u.hide === 'all');
-  // whose arms are seen in first person: 0 = the skin's · models that hide the skin come first and replace its arms
   const alone = all.filter((u) => u.fp?.arms.rightArm && u.fp.arms.leftArm), list = entries(d.render_controllers), withFp = list.some(([k]) => k === FP);
   const owners = withFp ? alone.concat(units.filter((u) => u.fp && !alone.includes(u))) : [];
   if (!withFp && units.some((u) => u.fp)) notes.push({ code: 'no_first_person' });
@@ -88,7 +78,6 @@ export function playerFiles(base, units, token) {
     const not = (l) => (l.length ? ` && !${any(l)}` : '');
     out.push({ [id]: c + not(heads.concat(all)) });
     if (heads.length) { extra[own('no_head' + n)] = { ...structuredClone(def), part_visibility: [].concat(def.part_visibility || [{ '*': true }], { head: false }, { hat: false }, { helmet: false }) }; out.push({ [own('no_head' + n)]: `${c} && ${any(heads)}${not(all)}` }); }
-    // the whole skin is drawn see-through, not left out: held items hang on its hands
     if (all.length) { extra[own('no_skin' + n)] = { ...structuredClone(def), textures: [`Texture.${token}_none`] }; out.push({ [own('no_skin' + n)]: `${c} && ${any(all)}` }); }
   }
   if (all.length) d.textures[token + '_none'] = `textures/${token}/none`;
@@ -107,7 +96,6 @@ export function playerFiles(base, units, token) {
   return { files, notes, seeThrough: all.length ? `textures/${token}/none.png` : null };
 }
 
-/** One controller for every model's arms: in the game, a pack with two or more of them showed no arm at all. */
 function armsController(owners, arm, fpDef) {
   const vis = (n) => { const e = [].concat(fpDef?.part_visibility || []).concat(VANILLA_FIRST_PERSON.part_visibility).find((o) => n in o); return e[n]; };
   const one = owners.length === 1, r = { materials: [], textures: [], part_visibility: [{ '*': false }] };

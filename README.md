@@ -85,6 +85,9 @@ npm run pages # build + copy to repo root (index.html, assets/) — run before e
 - `src/noarmor/` หน้าแปลงให้ไม่ใช้เกราะ (read อ่านไฟล์, convert แปลงชุด, player รวม player.entity.json, script เมนูในเกม, pack, page หน้าเว็บ)
 - `src/worker.js` ประมวลผลใน Web Worker · `src/main.js` UI · `test/` unit test + fixture เกราะตัวอย่าง
 
+## นโยบายการใช้งาน
+ระบบยังอยู่ระหว่างการทดสอบ ผู้ให้บริการไม่รับประกันและไม่ชดใช้ค่าเสียหายใด ๆ ผู้ใช้ต้องอ่านและยอมรับนโยบายฉบับเต็มก่อนใช้งานครั้งแรก (ข้อความอยู่ใน `src/policy.js` ถ้าแก้สาระสำคัญให้เพิ่ม `POLICY_VERSION` เว็บจะถามให้ยอมรับใหม่)
+
 ## License
 Copyright (C) 2026 SamSoSleepy — [PolyForm Noncommercial 1.0.0](LICENSE) ดู [NOTICE.txt](NOTICE.txt)
 - ใช้ แก้ไข และแจกต่อได้ฟรี โดยคงชื่อผู้สร้างและไฟล์ licence ไว้

@@ -1,7 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// Reads one add-on: every wearable item → its attachable → model, animations, controllers, pictures and icon,
-// and the player definition (entity/player.entity.json) when the add-on has one.
 import { flatten } from '../core/scanner.js';
 import { parseBedrockJson } from '../core/json.js';
 import { decodeImage, canDecode } from '../core/texture.js';
@@ -20,14 +18,9 @@ const hash = (s) => {
   return a.toString(36) + b.toString(36);
 };
 
-/** Encrypted by the store: stays closed. */
 const encrypted = (files) => [...files].some(([p, b]) => /(^|\/)contents\.json$/i.test(p) && b.length > 8 && b[4] === 0xfc && b[5] === 0xb9 && b[6] === 0xcf && b[7] === 0x9b);
-const PROJECT = /(^|\/)sleepy_project\.json$/i; // the maker's own (locked) project: never read, never copied
+const PROJECT = /(^|\/)sleepy_project\.json$/i;
 
-/**
- * The license an add-on came with, word for word: its license files and the notice written on top of its files.
- * It goes with every item taken from that add-on. closed = SamSoSleepy's "all rights reserved" license.
- */
 function licenseOf(files) {
   const list = [], add = (file, text) => { if (text.trim() && !list.some((x) => x.text === text)) list.push({ file, text }); };
   let header = '';
@@ -44,9 +37,6 @@ function licenseOf(files) {
   return { files: list, header, closed };
 }
 
-/**
- * @returns {Promise<{name:string, refused:string|null, outfits:object[], player:object|null, notes:{code:string, detail?:string}[]}>}
- */
 export async function readAddon(name, data) {
   const res = { name, refused: null, outfits: [], player: null, notes: [] };
   const note = (code, detail) => { if (!res.notes.some((n) => n.code === code && n.detail === detail)) res.notes.push({ code, detail }); };
@@ -71,7 +61,7 @@ export async function readAddon(name, data) {
       continue;
     }
     if (/(^|\/)scripts\/.*\.js$/i.test(p)) script = true;
-    if (/\.material$/i.test(p)) { try { customMaterials.push(...Object.keys(parseBedrockJson(dec.decode(bytes)).materials || {}).map((k) => k.split(':')[0])); } catch { /* unreadable: ignored by the game too */ } }
+    if (/\.material$/i.test(p)) { try { customMaterials.push(...Object.keys(parseBedrockJson(dec.decode(bytes)).materials || {}).map((k) => k.split(':')[0])); } catch { } }
     if (!/\.json$/i.test(p) || PROJECT.test(p)) continue;
     if (p.split('/').pop() === OWN_MARK) ownPack = true;
     let j;
@@ -134,7 +124,6 @@ export async function readAddon(name, data) {
     if (!atts.has(id)) { note('no_attachable', id); continue; }
     found.push({ id, slot, c, d: atts.get(id) });
   }
-  // a resource pack on its own: take what looks worn, not held
   if (!items.length) for (const [id, d] of atts) if (!seen.has(id) && id === d.identifier && looksWorn(d, geos)) found.push({ id, slot: null, c: null, d });
 
   const byLook = new Map();
@@ -163,7 +152,6 @@ export async function readAddon(name, data) {
   if (!res.outfits.length && !res.player) note(atts.size ? 'no_outfit' : 'no_attachables');
   return res;
 
-  /** Everything one attachable uses. */
   function collect(d0) {
     const desc = structuredClone(d0), issues = [], geo = {}, tex = {};
     const issue = (code, detail) => { if (!issues.some((x) => x.code === code && x.detail === detail)) issues.push({ code, detail }); };
@@ -194,7 +182,6 @@ export async function readAddon(name, data) {
     }
     if (!Object.values(tex).some((t) => t.bytes)) return { error: 'no_picture', detail: Object.values(desc.textures || {}).filter((r) => !/^textures\/misc\//.test(r)).join(', ') };
     const use = { anims: {}, acs: {}, rcs: {} };
-    // old attachables name their controllers in a list of their own
     desc.animations = { ...(desc.animations || {}) };
     const oldList = [];
     for (const [i, e] of [].concat(desc.animation_controllers || []).entries()) for (const id of typeof e === 'string' ? [e] : Object.values(e || {})) { const k = `old_controller_${i}`; desc.animations[k] = id; oldList.push(k); }
@@ -215,7 +202,6 @@ export async function readAddon(name, data) {
     const pic = tex.default?.bytes ? tex.default : Object.values(tex).find((t) => t.bytes);
     let image = null;
     try { if (canDecode(pic.path)) image = decodeImage(pic.bytes, pic.path); } catch { issue('picture_format', pic.path.split('/').pop()); }
-    // two items with the same look (x_head, x_chest … made for each slot) are one outfit
     const { identifier: _i, item: _t, ...rest } = desc;
     const look = JSON.stringify(rest).replace(/variable\.(helmet|chest|leg|boot)_layer_visible/g, 'layer') + hash(JSON.stringify([geo, use])) + Object.values(tex).map((t) => (t.bytes ? hash(t.bytes) : t.ref)).join();
     return { desc, geo, tex, ...use, main, image, mainTex: pic, issues, look: hash(look) };

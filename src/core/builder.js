@@ -9,7 +9,6 @@ import { normalizeSettings, settingsFor, thresholds, textureLevels, fancyProfile
 import { LICENSE_TEXT } from './license.js';
 import packIconUrl from '../assets/pack_icon.png?inline';
 
-/** SleepyShop logo bytes for pack_icon.png */
 export function packIconBytes() {
   const b64 = packIconUrl.slice(packIconUrl.indexOf(',') + 1);
   const bin = atob(b64);
@@ -30,7 +29,6 @@ export const uuid = () =>
         return (c === 'x' ? r : (r & 3) | 8).toString(16);
       });
 
-/** Add armor stand to an item condition (OR, keeps the original). */
 export function withArmorStand(cond) {
   const c = typeof cond === 'string' ? cond.trim() : '';
   if (/armor_stand/.test(c)) return c;
@@ -41,7 +39,6 @@ export function withArmorStand(cond) {
 
 const safeId = (id) => id.replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '').toLowerCase();
 
-/** Build the replacement render controller. */
 export function buildRenderController(base, { maxLod, hideLod, visCond, glowSwitch, hasEnchanted }) {
   const rc = base
     ? structuredClone(base)
@@ -57,7 +54,6 @@ export function buildRenderController(base, { maxLod, hideLod, visCond, glowSwit
   texs[ti] = `Array.tex[${idx}]`;
   rc.textures = texs;
   if (glowSwitch) {
-    // per-level material: original glow material at level 0, plain material when reduced
     rc.arrays.materials = { ...(rc.arrays.materials || {}), 'Array.sl_mat': glowSwitch.list };
     const ref = `Material.${glowSwitch.key}`;
     rc.materials = (rc.materials || [{ '*': ref }]).map((e) =>
@@ -76,16 +72,6 @@ export function buildRenderController(base, { maxLod, hideLod, visCond, glowSwit
 
 const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
-/**
- * Build the .mcpack.
- * @param {object[]} armors armor records from scanAddon (selected; identifiers must be unique)
- * @param {object} options
- * @param {object} options.settings global settings
- * @param {Record<string,object>} [options.overrides] per-armor setting overrides keyed by armor.key
- * @param {{headerUuid?:string, moduleUuid?:string, version?:number}} [options.packState] previous pack state
- * @param {(p:number, msg:string)=>void} [options.onProgress]
- * @returns {Promise<{bytes:Uint8Array, fileName:string, packState:object, report:object[], files:string[]}>}
- */
 export async function buildPack(armors, options) {
   const global = normalizeSettings(options.settings);
   const prog = options.onProgress || (() => {});
@@ -97,7 +83,6 @@ export async function buildPack(armors, options) {
   const zip = new JSZip();
   const usedPaths = new Set();
   const rcBySlug = new Map();
-  // pieces of a set (head/chest/legs/feet) often share one texture + geometry: generate their LOD files once
   const shared = { files: new Map(), names: new Set(), images: new Map() };
   const report = [];
   let done = 0;
@@ -126,7 +111,6 @@ export async function buildPack(armors, options) {
   return { bytes, fileName: global.debug ? 'SleepyArmorLite_DEBUG.mcpack' : 'SleepyArmorLite.mcpack', packState, report, files };
 }
 
-/** Number of armor sets: pieces sharing one geometry + texture count once. */
 export function countSets(armors) {
   return new Set(armors.map((a) => (a.geometry || a.texture ? `${a.slug}|${a.geometry?.id}|${a.texture?.path}` : a.key))).size;
 }
@@ -159,7 +143,6 @@ export function makeManifest(s, packState, count) {
   };
 }
 
-/** Unique file/identifier name for a cache key (adds _2, _3 … when the base name is taken by another key). */
 function sharedName(shared, key, base) {
   if (shared.files.has(key)) return { name: shared.files.get(key), fresh: false };
   let name = base;
@@ -172,8 +155,6 @@ function sharedName(shared, key, base) {
 async function buildArmor(zip, a, s, usedPaths, rcBySlug, shared) {
   const att = structuredClone(a.attachable);
   const d = att['minecraft:attachable'].description;
-  // Profiles: main (everyone / Simple graphics) and, in graphics mode, Fancy.
-  // Array index: 0 = original, 1..Ns = main levels, Ns+1..Ns+Nf = Fancy levels.
   const graphics = s.gate === 'graphics';
   const profiles = [{ p: s, offset: 0 }];
   if (graphics) profiles.push({ p: fancyProfile(s), offset: s.lodCount });
@@ -193,19 +174,16 @@ async function buildArmor(zip, a, s, usedPaths, rcBySlug, shared) {
   const id = safeId(a.identifier);
   const info = { key: a.key, identifier: a.identifier, textures: [], cubes: [a.cubeCount], warnings: [...a.warnings] };
 
-  // item condition (armor stand)
   if (s.armorStand) {
     if (d.item && typeof d.item === 'object' && Object.keys(d.item).length) {
       for (const k of Object.keys(d.item)) d.item[k] = withArmorStand(d.item[k]);
     } else d.item = { [a.identifier]: withArmorStand('') };
   }
 
-  // scripts
   d.scripts = d.scripts || {};
   d.scripts.pre_animation = transformPreAnimation(d.scripts.pre_animation || [], lodStmt, physCond);
   if (d.scripts.animate) d.scripts.animate = transformAnimate(d.scripts.animate, physCond);
 
-  // geometry LODs
   d.geometry = { ...(d.geometry || {}) };
   const baseGeo = d.geometry[a.geoKey];
   if (a.geoKey !== 'default' && baseGeo) d.geometry.default = baseGeo;
@@ -231,13 +209,11 @@ async function buildArmor(zip, a, s, usedPaths, rcBySlug, shared) {
   }
   }
 
-  // texture LODs
   d.textures = { ...(d.textures || {}) };
   const baseTex = d.textures[a.texKey];
   if (a.texKey !== 'default' && baseTex) d.textures.default = baseTex;
   const canTex = a.texture && canDecode(a.texture.path);
   let img = null;
-  // Glow: reduced levels can drop the glow (material → alpha-test, glow pixels made solid)
   const glowFlat = !!(a.glow && s.glowOff && canTex && s.memoryMode !== 'none');
   const glowCutout = !!a.glow && /alpha/i.test(a.glow.material);
   const flatIdx = new Set();
@@ -248,7 +224,7 @@ async function buildArmor(zip, a, s, usedPaths, rcBySlug, shared) {
   const levels = textureLevels(p);
   for (let i = 1; i <= p.lodCount; i++) {
     let r = levels[i - 1];
-    if (glowFlat && !r) r = 1; // need our own (solid) copy to switch off the glow
+    if (glowFlat && !r) r = 1;
     let ref = baseTex;
     if (r && canTex) {
       const tag = `${r * 1000}${s.debug ? `_d${i}` : ''}${glowFlat ? '_flat' : ''}`;
@@ -270,12 +246,7 @@ async function buildArmor(zip, a, s, usedPaths, rcBySlug, shared) {
   }
   }
 
-  // Self-contained: copy the original geometry, texture and animation files at their original paths.
-  // Then the pack works even when the original add-on is lower in the stack or only in a world
-  // (no "geometry not found"); identical paths/ids mean no extra memory when both are loaded.
   if (a.pack?.local) {
-    // geometry/animations are found by identifier → own folder per add-on (no path clashes);
-    // the texture is referenced by path → same path as the original
     const copy = async (rel, out) => {
       if (!rel || !a.pack.local.has(rel)) return;
       const key = `${a.slug}|${a.pack.root}|${rel}`;
@@ -298,7 +269,6 @@ async function buildArmor(zip, a, s, usedPaths, rcBySlug, shared) {
             for (const ext of ['.png', '.tga']) if (a.pack.local.has(dir + v + ext)) await copy(dir + v + ext, dir + v + ext);
           }
         } catch {
-          /* ignore */
         }
       }
     }
@@ -308,7 +278,6 @@ async function buildArmor(zip, a, s, usedPaths, rcBySlug, shared) {
     }
   }
 
-  // render controller
   const rcName = `controller.render.${id}_lod`;
   const rcs = d.render_controllers || [];
   const first = rcs[0];
@@ -329,7 +298,6 @@ async function buildArmor(zip, a, s, usedPaths, rcBySlug, shared) {
   const newEntry = typeof first === 'object' && first ? { [rcName]: Object.values(first)[0] } : rcName;
   d.render_controllers = [newEntry, ...rcs.slice(1)];
 
-  // attachable file path: same as original so it overrides; separate on collision
   let path = a.attachablePath;
   if (usedPaths.has(path.toLowerCase())) path = `attachables/sl_lod/${a.slug}/${a.attachablePath.replace(/^attachables\//i, '')}`;
   usedPaths.add(path.toLowerCase());

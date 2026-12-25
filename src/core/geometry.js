@@ -1,10 +1,6 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 
-/**
- * Normalise a geometry file into a list of { id, def, format } where def has .bones.
- * Supports format 1.12+ ("minecraft:geometry": [...]) and legacy 1.8 ("geometry.x": {...}).
- */
 export function listGeometries(file) {
   const res = [];
   if (!file || typeof file !== 'object') return res;
@@ -28,7 +24,6 @@ export function countCubes(def) {
   return n;
 }
 
-/** Number of poly_mesh polygons in a geometry definition. */
 export function countPolys(def) {
   let n = 0;
   for (const b of def?.bones || []) {
@@ -41,11 +36,6 @@ export function countPolys(def) {
 const planeAxis = (size) => (Array.isArray(size) ? size.findIndex((s) => Number(s) === 0) : -1);
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-/**
- * Two planes count as stacked layers when they face the same axis, share rotation/pivot,
- * lie within 1px along the normal and roughly overlap in-plane (size ±2px, origin ±1.5px).
- * Matches e.g. 2-layer hair where the outer layer is slightly wider.
- */
 function isDuplicatePlane(a, b) {
   const ax = planeAxis(a.size);
   if (ax < 0 || ax !== planeAxis(b.size)) return false;
@@ -61,11 +51,6 @@ function isDuplicatePlane(a, b) {
   return true;
 }
 
-/**
- * Reduce cubes. Bones are always kept (animations reference bone names). UVs untouched.
- * @param {object} def geometry definition (with bones)
- * @param {{minCubeSize?:number, dedupePlanes?:boolean}} opt
- */
 export function reduceGeometryDef(def, opt = {}) {
   const min = Number(opt.minCubeSize) || 0;
   const out = structuredClone(def);
@@ -80,8 +65,6 @@ export function reduceGeometryDef(def, opt = {}) {
     }
     if (opt.dedupePlanes) {
       const kept = [];
-      // Stacked layers are often front/back colours of the same hair strip. Keep the layer that is
-      // seen from the front (smallest z for planes facing ±z; models face north = -z), else the first.
       for (const c of cubes) {
         const i = kept.findIndex((k) => isDuplicatePlane(k, c));
         if (i < 0) kept.push(c);
@@ -94,7 +77,6 @@ export function reduceGeometryDef(def, opt = {}) {
   return out;
 }
 
-/** Build a geometry file (format 1.12.0) for a new id from a definition. */
 export function makeGeometryFile(newId, def, srcFormat, srcKey) {
   const g = structuredClone(def);
   if (srcFormat === 'legacy') {

@@ -1,6 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// Test fixture: a tiny self-made armor addon (NOT a real third-party addon).
 import JSZip from 'jszip';
 import { encode } from 'fast-png';
 
@@ -12,7 +11,6 @@ export function makeTexture(size = 512) {
       data[i] = (x * 255) / size;
       data[i + 1] = (y * 255) / size;
       data[i + 2] = 128;
-      // left half opaque, right half: semi-transparent checker
       data[i + 3] = x < size / 2 ? 255 : ((x >> 3) + (y >> 3)) % 2 ? 200 : 40;
     }
   }
@@ -120,7 +118,6 @@ const manifest = (type, name) => `{
   "modules": [{ "type": "${type}", "uuid": "${type === 'resources' ? '33333333-3333-4333-8333-333333333333' : '44444444-4444-4444-8444-444444444444'}", "version": [1,0,0] }],
 }`;
 
-/** .mcaddon = folder RP + folder BP */
 export async function makeSampleAddon() {
   const z = new JSZip();
   const rp = z.folder('Sleepy Sample RP');
@@ -137,7 +134,6 @@ export async function makeSampleAddon() {
   return z.generateAsync({ type: 'uint8array' });
 }
 
-/** A .mcpack (zipped RP, nested inside an .mcaddon) re-using the hair id → duplicate. */
 export async function makeDuplicateAddon() {
   const inner = new JSZip();
   inner.file('manifest.json', manifest('resources', 'Other RP'));
@@ -149,7 +145,6 @@ export async function makeDuplicateAddon() {
   return outer.generateAsync({ type: 'uint8array' });
 }
 
-/** Behavior-pack-only addon → should be skipped. */
 export async function makeNoArmorAddon() {
   const z = new JSZip();
   z.file('manifest.json', manifest('data', 'Only BP'));

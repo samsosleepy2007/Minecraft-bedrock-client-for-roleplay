@@ -1,11 +1,6 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 
-/**
- * Parse Bedrock-style JSON: allows line and block comments and trailing commas.
- * Strings are respected (comment markers inside strings are kept).
- * @param {string} text
- */
 export function parseBedrockJson(text) {
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   let out = '';
@@ -28,7 +23,6 @@ export function parseBedrockJson(text) {
       i++;
     }
   }
-  // remove trailing commas (outside strings) by a second string-aware pass
   let res = '';
   for (let k = 0; k < out.length; k++) {
     const c = out[k];
@@ -47,5 +41,4 @@ export function parseBedrockJson(text) {
   return JSON.parse(res);
 }
 
-/** Pretty JSON for output files. */
 export const toJson = (obj) => JSON.stringify(obj, null, 2);

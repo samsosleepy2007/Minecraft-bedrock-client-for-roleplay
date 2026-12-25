@@ -1,6 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// One outfit → files with names of its own + what the player definition needs to draw it.
 import { toJson } from '../core/json.js';
 import { hangOnPlayer, armBones, armsOnly } from './model.js';
 import { makeScope, stringsOf, mapStrings, statements, molangOnly } from './scope.js';
@@ -9,10 +8,6 @@ import { SLOTS } from './read.js';
 const LAYER = { head: 'helmet_layer_visible', chest: 'chest_layer_visible', legs: 'leg_layer_visible', feet: 'boot_layer_visible' };
 const isObj = (o) => o && typeof o === 'object' && !Array.isArray(o);
 
-/**
- * @param {object} o outfit from readAddon
- * @param {{token:string, n:number, hide:'none'|'head'|'all'}} opt token = this pack's own word, n = number of the outfit in it
- */
 export function convertOutfit(o, { token, n, hide }) {
   const P = `${token}_${n}_`, dir = `${token}/${n}`, files = new Map();
   const desc = o.desc, scripts = desc.scripts || {};
@@ -20,7 +15,6 @@ export function convertOutfit(o, { token, n, hide }) {
   const scope = makeScope(stringsOf([scripts, o.anims, o.acs, o.rcs, desc.render_controllers]), P, { slot: o.slots[0], extra: curves });
   const R = scope.rename;
 
-  // ---- models
   const geometry = {}, hung = {};
   for (const [k, g] of Object.entries(o.geo)) {
     const id = `geometry.${token}.o${n}.${k.replace(/\W+/g, '_')}`;
@@ -31,7 +25,6 @@ export function convertOutfit(o, { token, n, hide }) {
   const geoKeys = Object.keys(o.geo), mainKey = geoKeys.includes('default') ? 'default' : geoKeys[0];
   const boneNames = new Map(Object.values(o.geo).flatMap((g) => g.bones.map((b) => [b.name.toLowerCase(), P + b.name])));
 
-  // ---- pictures
   const textures = {}, done = new Map();
   for (const [k, t] of Object.entries(o.tex)) {
     if (!t.bytes) { textures[P + k] = t.ref; continue; }
@@ -50,7 +43,6 @@ export function convertOutfit(o, { token, n, hide }) {
   }
   const materials = Object.fromEntries(Object.entries(desc.materials || { default: 'entity_alphatest' }).map(([k, v]) => [P + k, v]));
 
-  // ---- animations: own names, only the outfit's own bones, no commands or effects
   const animations = {}, ids = new Map();
   const newId = (id, kind) => { if (!ids.has(id)) ids.set(id, `${kind}.${token}.o${n}.${ids.size}`); return ids.get(id); };
   for (const [k, id] of Object.entries(desc.animations)) animations[P + k] = o.anims[id] ? newId(id, 'animation') : newId(id, 'controller.animation');
@@ -89,7 +81,6 @@ export function convertOutfit(o, { token, n, hide }) {
     return c;
   });
 
-  // ---- render controllers (the game's own ones are written out: they would look for the plain names)
   const has = { Geometry: geometry, Material: materials, Texture: textures };
   const first = { Geometry: P + mainKey, Material: materials[P + 'default'] ? P + 'default' : Object.keys(materials)[0], Texture: P + Object.keys(o.tex).find((k) => o.tex[k] === o.mainTex) };
   if (textures[P + 'default'] && o.tex.default?.bytes) first.Texture = P + 'default';
@@ -115,7 +106,6 @@ export function convertOutfit(o, { token, n, hide }) {
   }
   Object.entries(rcOut).forEach(([fmt, list], i) => files.set(`render_controllers/${dir}${i ? '_' + i : ''}.json`, toJson({ format_version: fmt, render_controllers: list })));
 
-  // ---- first person: the model's own arms
   const arms = armBones(hung[mainKey], o.image);
   let fp = null;
   if (Object.keys(arms).length) {
@@ -134,7 +124,6 @@ export function convertOutfit(o, { token, n, hide }) {
   };
 }
 
-/** The same model as normal armor for one slot (armor mode): it shares every file with the player version. */
 export function armorAttachable(u, id, slot) {
   const cond = (c) => (c ? { [c[0]]: c[1] } : null);
   const usesFp = /\bv\.is_first_person\b/.test(JSON.stringify([u.pre, u.animate, u.rcs, [...u.files].filter(([p]) => /\.json$/.test(p)).map(([, d]) => d)]));
@@ -151,7 +140,6 @@ export function armorAttachable(u, id, slot) {
   return { format_version: '1.10.0', 'minecraft:attachable': { description: d } };
 }
 
-/** Outfits that cannot be worn together share a word here. */
 export function placesOf(o, kind) {
   if (kind === 'head') return ['head'];
   const full = o.slots.length !== 1 || (o.covers.includes('body') && o.covers.includes('rightLeg')) || o.slots[0] === 'head';

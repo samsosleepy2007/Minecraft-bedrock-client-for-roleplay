@@ -1,6 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// The "no armor slot" converter, inside the user's browser. Nothing is uploaded.
 import { readAddon } from './read.js';
 import { buildOutfitPack } from './pack.js';
 import { encodePng, downscale } from '../core/texture.js';
@@ -28,7 +27,7 @@ self.onmessage = async ({ data: msg }) => {
       if (!o?.image) return send({ type: 'look', key: msg.key, geo: null });
       const big = Math.max(o.image.width, o.image.height), img = big > 512 ? downscale(o.image, 512 / big, { alphaMode: 'emissive' }) : o.image;
       const flat = { width: img.width, height: img.height, data: new Uint8ClampedArray(img.data) };
-      for (let i = 3; i < flat.data.length; i += 4) flat.data[i] = flat.data[i] > 8 ? 255 : 0; // glow masks live in the alpha
+      for (let i = 3; i < flat.data.length; i += 4) flat.data[i] = flat.data[i] > 8 ? 255 : 0;
       send({ type: 'look', key: msg.key, geo: o.main, png: encodePng(flat) });
     } else if (msg.type === 'build') {
       const picks = msg.picks.map((p) => ({ ...p, outfit: outfits.get(p.key) })).filter((p) => p.outfit);

@@ -2,29 +2,11 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import { textureMB } from './texture.js';
 
-/**
- * @typedef {Object} LevelCfg
- * @property {number} distance  distance (blocks) where this level ENDS
- * @property {number} resolution 1 | 0.5 | 0.25 | 0.125
- * @property {number} minCubeSize remove cubes whose largest side < this (pixels), 0 = off
- * @property {boolean} dedupePlanes remove stacked duplicate planes (e.g. 2-layer hair)
- *
- * @typedef {Object} Settings
- * @property {number} lodCount reduced levels after LOD0 (1–4)
- * @property {LevelCfg[]} levels index 0 = LOD0 (original), length >= lodCount+1
- * @property {number} physicsOffFrom first LOD where pre_animation/animate are disabled (lodCount+1 = never)
- * @property {{enabled:boolean, distance:number}} hide
- * @property {'full'|'minimal'|'none'} memoryMode
- * @property {boolean} armorStand
- * @property {boolean} debug
- */
-
 export const RESOLUTIONS = [1, 0.5, 0.25, 0.125];
 export const MAX_LODS = 4;
 
 const L = (distance, resolution, minCubeSize = 0, dedupePlanes = false) => ({ distance, resolution, minCubeSize, dedupePlanes });
 
-/** @type {Record<string, Settings>} */
 export const PRESETS = {
   saver: {
     lodCount: 3,
@@ -57,7 +39,6 @@ export const PRESETS = {
 
 export const defaultSettings = () => structuredClone(PRESETS.balanced);
 
-/** Fill missing fields and clamp values. Returns a new object. */
 function normLevels(src, base) {
   const lv = [];
   for (let i = 0; i <= MAX_LODS; i++) {
@@ -66,13 +47,12 @@ function normLevels(src, base) {
       distance: Math.max(1, Number(l.distance) || base.levels[i].distance),
       resolution: RESOLUTIONS.includes(Number(l.resolution)) ? Number(l.resolution) : base.levels[i].resolution,
       minCubeSize: Math.max(0, Number(l.minCubeSize) || 0),
-      dedupePlanes: false, // option removed from the UI (not needed); always off
+      dedupePlanes: false,
     });
   }
   return lv;
 }
 
-/** LOD profile fields shared by the main (Simple / everyone) and the Fancy profile. */
 function normProfile(o, base, minCount) {
   o.lodCount = Math.min(MAX_LODS, Math.max(minCount, Math.round(Number(o.lodCount ?? minCount) || 0)));
   o.levels = normLevels(o.levels, base);
@@ -81,17 +61,15 @@ function normProfile(o, base, minCount) {
   return o;
 }
 
-/** Default Fancy profile: 0 levels = always full quality. */
 export const defaultFancy = () => ({ lodCount: 0, levels: structuredClone(PRESETS.quality.levels), physicsOffFrom: 1, hide: { enabled: false, distance: 96 } });
 
-/** Fill missing fields and clamp values. Returns a new object. */
 export function normalizeSettings(s) {
   const base = defaultSettings();
   const o = normProfile({ ...base, ...(s || {}) }, base, 1);
   o.memoryMode = ['full', 'minimal', 'none'].includes(o.memoryMode) ? o.memoryMode : 'full';
   o.armorStand = o.armorStand !== false;
   o.debug = !!o.debug;
-  o.glowOff = o.glowOff !== false; // switch glow off on reduced levels (default on)
+  o.glowOff = o.glowOff !== false;
   o.gate = o.gate === 'graphics' ? 'graphics' : 'all';
   delete o.gateRender;
   const f = { ...defaultFancy(), ...(s?.fancy || {}) };
@@ -99,12 +77,10 @@ export function normalizeSettings(s) {
   return o;
 }
 
-/** The Fancy-graphics profile as full settings (memory mode / debug from the main settings). */
 export function fancyProfile(s) {
   return { ...s, ...s.fancy, levels: s.fancy.levels, hide: s.fancy.hide, gate: 'all', fancy: undefined };
 }
 
-/** Validation messages (empty = OK). Distances must strictly increase. */
 export function validateSettings(s) {
   const errs = [];
   if (s.gate === 'graphics' && s.fancy) errs.push(...validateSettings(fancyProfile(s)).map((e) => 'fancy:' + e));
@@ -114,17 +90,12 @@ export function validateSettings(s) {
   return errs;
 }
 
-/** LOD thresholds list for Molang (hide distance appended when enabled). */
 export function thresholds(s, withHide = true) {
   const t = s.levels.slice(0, s.lodCount).map((l) => l.distance);
   if (withHide && s.hide.enabled) t.push(s.hide.distance);
   return t;
 }
 
-/**
- * Which resolution each reduced LOD (1..lodCount) uses after memory mode.
- * null = reuse original texture (no new file).
- */
 export function textureLevels(s) {
   const res = [];
   for (let i = 1; i <= s.lodCount; i++) {
@@ -138,9 +109,7 @@ export function textureLevels(s) {
   return res;
 }
 
-/** Extra texture memory (MB) for armors [{texW, texH}] under settings. */
 export function estimateExtraMB(armors, s) {
-  // Simple + Fancy levels; identical resolutions are generated once (shared files)
   const all = [...textureLevels(s), ...(s.gate === 'graphics' && s.fancy ? textureLevels(fancyProfile(s)) : [])];
   const lv = s.debug ? all : [...new Set(all)];
   let mb = 0;
@@ -151,7 +120,6 @@ export function estimateExtraMB(armors, s) {
   return mb;
 }
 
-/** Merge global settings with per-armor overrides. */
 export function settingsFor(global, overrides) {
   if (!overrides) return global;
   return normalizeSettings({ ...global, ...overrides, levels: (global.levels || []).map((l, i) => ({ ...l, ...((overrides.levels || [])[i] || {}) })), hide: { ...global.hide, ...(overrides.hide || {}) } });

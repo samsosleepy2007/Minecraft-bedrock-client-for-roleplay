@@ -1,6 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// All processing happens here, inside the user's browser. Nothing is uploaded.
 import { scanAddon, summarize, findDuplicates, buildPack, decodeImage, canDecode, flattenGlow, encodePng, downscale, tint, DEBUG_COLORS, settingsFor, normalizeSettings, reduceGeometryDef } from './core/index.js';
 
 const decoded = new Map();
@@ -31,7 +30,6 @@ self.onmessage = async ({ data: msg }) => {
       const list = [...armors.values()];
       self.postMessage({ type: 'scanned', armors: list.map(summarize), duplicates: findDuplicates(list), skipped, warnings });
     } else if (msg.type === 'preview') {
-      // Real texture of one armor at each LOD resolution (for the level preview strip)
       const a = armors.get(msg.key);
       const s = settingsFor(normalizeSettings(msg.settings), msg.override);
       const out = [];

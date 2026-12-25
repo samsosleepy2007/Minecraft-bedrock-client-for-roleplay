@@ -1,12 +1,7 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// The behavior pack script: a menu item, who wears what, and telling every client what to draw.
 import { GROUP } from './player.js';
 
-/**
- * @param {{n:number, id:string, name:string, icon:string, cat:number, places:string[], slots:Record<string,string>}[]} outfits
- * @param {{token:string, menuItem:string, cats:string[], text:object}} o
- */
 export function menuScript(outfits, { token, menuItem, cats, text }) {
   const J = (x) => JSON.stringify(x);
   return `import { world, system, EquipmentSlot, ItemStack } from "@minecraft/server";

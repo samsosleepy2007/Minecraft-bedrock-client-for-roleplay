@@ -3,5 +3,4 @@
 import notice from '../../NOTICE.txt?raw';
 import terms from '../../LICENSE?raw';
 
-/** Text put into every generated .mcpack as LICENSE.txt (notice + full license). */
 export const LICENSE_TEXT = notice + '\n\n' + '='.repeat(72) + '\n\n' + terms;

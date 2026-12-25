@@ -25,7 +25,6 @@ async function build(picks, players = [], opt = {}) {
   return { ...r, files: await unpack(r.bytes), t: r.state.token };
 }
 
-/** Everything the game would have to look up, checked: names, files, bones, brackets. */
 export function audit(files, token, known = {}) {
   const bad = [], all = { geo: new Map(), anim: new Map(), ac: new Map(), rc: new Map() };
   for (const [p, d] of Object.entries(files)) {
@@ -58,7 +57,6 @@ export function audit(files, token, known = {}) {
       for (const e of [].concat(c.part_visibility || [], c.materials || [])) for (const b of Object.keys(e)) if (b.startsWith(token) && !b.includes('*') && !bones.has(b)) bad.push(`${id}: bone ${b}`);
     }
   }
-  // Molang: brackets close, and an outfit's variables all carry its own name
   const strings = (o, out = []) => { if (typeof o === 'string') out.push(o); else if (o && typeof o === 'object') for (const x of Object.values(o)) strings(x, out); return out; };
   for (const [p, d] of Object.entries(files)) {
     if (!/_RP\/(animations|animation_controllers|render_controllers)\//.test(p)) continue;
@@ -88,7 +86,6 @@ describe('model', () => {
   indexGeometries(BODY, m);
   const g = resolveGeometry('geometry.t.body', m), h = hangOnPlayer(g, 'geometry.x', 'p_');
   it('stands in the same place for any pose of the player', () => {
-    // a pose for the player's bones; the outfit's bones follow by name in both versions
     const rot = (p, [ax, ay, az], [px, py, pz]) => { let [x, y, z] = [p[0] - px, p[1] - py, p[2] - pz]; [y, z] = [y * Math.cos(ax) - z * Math.sin(ax), y * Math.sin(ax) + z * Math.cos(ax)]; [x, z] = [x * Math.cos(ay) + z * Math.sin(ay), -x * Math.sin(ay) + z * Math.cos(ay)]; [x, y] = [x * Math.cos(az) - y * Math.sin(az), x * Math.sin(az) + y * Math.cos(az)]; return [x + px, y + py, z + pz]; };
     const pose = Object.fromEntries(Object.keys(SKELETON).map((k, i) => [k, [0.1 * i, 0.2 - 0.05 * i, 0.07 * i]]));
     const player = (p, bone) => { for (let k = bone; k; k = SKELETON[k][0]) p = rot(p, pose[k], SKELETON[k][1]); return p; };
@@ -115,7 +112,7 @@ describe('reading add-ons', () => {
     expect([o.kind, o.hide, o.slots]).toEqual(['head', 'head', []]);
     const f = hairFiles(), g = f['models/hair.json']['minecraft:geometry'][0], [h, l] = g.bones;
     Object.assign(h, { name: 'xx_1', parent: 'body' }); Object.assign(l, { name: 'xx_2', parent: 'xx_1' }); g.bones.unshift({ name: 'body', pivot: [0, 24, 0] });
-    expect((await read(f)).outfits[0].kind).toBe('head'); // names that say nothing
+    expect((await read(f)).outfits[0].kind).toBe('head');
   });
   it('closed files stay closed', async () => {
     const enc = new Uint8Array(64); enc.set([0, 0, 0, 0, 0xfc, 0xb9, 0xcf, 0x9b]);
@@ -172,7 +169,6 @@ describe('the pack', () => {
     for (const k of ['materials', 'textures', 'geometry', 'animations']) expect(d[k]).toMatchObject(V[k]);
     const rl = Object.fromEntries(d.render_controllers.flatMap(Object.entries));
     expect(rl['controller.render.player.third_person']).toBe(`(!variable.is_first_person && !variable.map_face_icon && !query.is_spectator) && !(v.${b.t}_show1 == 1)`);
-    // everything added is tied to an outfit being shown
     const vanilla = new Set(V.render_controllers.flatMap(Object.keys));
     for (const [k, c] of Object.entries(rl)) if (!vanilla.has(k)) expect(c).toMatch(new RegExp(`${b.t}_(show1 == 1|arm > 0)`));
   });
@@ -251,7 +247,6 @@ describe('add-ons that replace the player', () => {
   });
 });
 
-/** The pack's script in a small pretend game. */
 function world(files) {
   const src = files[Object.keys(files).find((p) => /main\.js$/.test(p))].split('\n').filter((l) => !/^import /.test(l)).join('\n');
   const runs = [], use = [], spawn = [], sent = [], answers = [], forms = [], msgs = [];

@@ -1,5 +1,4 @@
 // The game's own player definition: Mojang/bedrock-samples v1.26.70.3, (C) Mojang AB, under the Minecraft EULA (not part of this project's license).
-// The converter writes a full copy with the outfits added: when the game changes this file, update it here.
 export const VANILLA_PLAYER={
  "format_version": "1.26.0",
  "minecraft:client_entity": {

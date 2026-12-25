@@ -1,6 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// Words that go into the generated pack: the menu in the game and the notice file.
 
 export const GAME_TEXT = {
   th: {
@@ -26,7 +25,6 @@ export const GAME_TEXT = {
 };
 export const fill = (s, ...a) => s.replace(/\{(\d)\}/g, (_, i) => a[i]);
 
-/** README.txt in both packs. The pack is made from other people's work, so it claims nothing. */
 export const noticeText = (list, licenses = []) => `[ภาษาไทย]
 แพ็กนี้แปลงมาจากแอดออนที่ผู้ใช้เลือกเอง ด้วยเว็บ SleepyArmor Lite
 - โมเดล รูป และอนิเมชันเป็นของผู้สร้างเดิม เว็บนี้ไม่ได้เป็นเจ้าของ

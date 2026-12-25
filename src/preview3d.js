@@ -1,6 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// Renders a Bedrock geometry + texture to a small image (front 3/4 view), like Blockbench.
 import * as THREE from 'three';
 
 let renderer = null;
@@ -20,13 +19,11 @@ function getRenderer() {
 const rad = (d) => ((Number(d) || 0) * Math.PI) / 180;
 const vec = (a, d = 0) => (Array.isArray(a) ? a.map((x) => Number(x) || 0) : [d, d, d]);
 
-/** Bedrock rotation → three Euler (same convention as Blockbench). */
 function applyRotation(obj, rot) {
   const r = vec(rot);
   obj.rotation.set(rad(-r[0]), rad(-r[1]), rad(r[2]), 'ZYX');
 }
 
-/** Per-face UV rectangles {face: [u, v, w, h]} in texture pixels. */
 function faceUVs(cube) {
   const [w, h, d] = vec(cube.size).map((x) => Math.abs(x));
   const uv = cube.uv;
@@ -49,7 +46,6 @@ function faceUVs(cube) {
   return out;
 }
 
-// three BoxGeometry face order: +x, -x, +y, -y, +z, -z
 const FACE_ORDER = ['east', 'west', 'up', 'down', 'south', 'north'];
 
 function cubeMesh(cube, mat, tw, th) {
@@ -73,7 +69,6 @@ function cubeMesh(cube, mat, tw, th) {
     uvAttr.setXY(base + 2, u0, v1);
     uvAttr.setXY(base + 3, u1, v1);
   });
-  // drop faces without UV
   const index = geo.index.array;
   const keep = [];
   for (const fi of groups) for (let k = fi * 6; k < fi * 6 + 6; k++) keep.push(index[k]);
@@ -81,7 +76,6 @@ function cubeMesh(cube, mat, tw, th) {
   geo.clearGroups();
   const mesh = new THREE.Mesh(geo, mat);
   const o = vec(cube.origin);
-  // Bedrock X is mirrored compared to three.js
   const from = [-o[0] - size[0] - inf, o[1] - inf, o[2] - inf];
   mesh.position.set(from[0] + sx / 2, from[1] + sy / 2, from[2] + sz / 2);
   if (cube.rotation) {
@@ -96,7 +90,6 @@ function cubeMesh(cube, mat, tw, th) {
   return mesh;
 }
 
-/** poly_mesh → three mesh (positions are model-space, X mirrored like cubes). */
 function polyMesh(pm, mat, tw, th) {
   const P = pm.positions || [], N = pm.normals || [], U = pm.uvs || [];
   let polys = pm.polys;
@@ -111,7 +104,6 @@ function polyMesh(pm, mat, tw, th) {
   };
   for (const poly of polys) {
     if (!Array.isArray(poly) || poly.length < 3) continue;
-    // quads may repeat the last vertex as a triangle; fan-triangulate
     for (let k = 1; k + 1 < poly.length; k++) {
       vert(poly[0]);
       vert(poly[k]);
@@ -160,7 +152,6 @@ function buildModel(def, mat) {
   return root;
 }
 
-/** The picture without its empty border (invisible parts of a model make the frame too big). */
 function trimmed(canvas) {
   const c = document.createElement('canvas');
   c.width = c.height = SIZE;
@@ -177,17 +168,13 @@ function trimmed(canvas) {
   return out;
 }
 
-/**
- * Render geometry def + PNG bytes → object URL of a PNG snapshot.
- * @returns {Promise<string|null>}
- */
 export async function renderModel(def, pngBytes, { blend = false, trim = false } = {}) {
   if (!def) return null;
   let r;
   try {
     r = getRenderer();
   } catch {
-    return null; // no WebGL
+    return null;
   }
   const bmp = await createImageBitmap(new Blob([pngBytes], { type: 'image/png' }), { imageOrientation: 'flipY' }).catch(() => null);
   if (!bmp) return null;
@@ -201,7 +188,7 @@ export async function renderModel(def, pngBytes, { blend = false, trim = false }
   const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: blend, alphaTest: blend ? 0.01 : 0.5 });
   const scene = new THREE.Scene();
   const model = buildModel(def, mat);
-  model.rotation.y = rad(180 + 28); // Bedrock models face north (-z): look at the front, 3/4 view
+  model.rotation.y = rad(180 + 28);
   scene.add(model);
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());

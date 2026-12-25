@@ -1,6 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// Selected outfits + player definitions → one .mcaddon
 import JSZip from 'jszip';
 import { toJson } from '../core/json.js';
 import { encodePng } from '../core/texture.js';
@@ -11,10 +10,8 @@ import { menuScript } from './script.js';
 import { GAME_TEXT, fill, noticeText } from './texts.js';
 import { SLOTS, OWN_MARK } from './read.js';
 
-/** A word of its own for this pack, so two converted packs never use the same names. */
 export const newToken = () => 'na' + uuid().replace(/-/g, '').slice(0, 5);
 
-/** Coat hanger, drawn here so the pack needs no picture of anyone's. */
 export function hangerIcon(size) {
   const data = new Uint8ClampedArray(size * size * 4), s = size / 32;
   const near = (x, y, a, b, w) => { const [ax, ay] = a, [bx, by] = b, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) <= w; };
@@ -27,11 +24,6 @@ export function hangerIcon(size) {
   return encodePng({ width: size, height: size, data });
 }
 
-/**
- * @param {{outfit:object, name:string, kind:'head'|'outfit', hide:string}[]} picks in menu order
- * @param {{from:string, entity:object, rcs:Map}[]} players
- * @param {{packName:string, lang:'th'|'en', state?:object, onProgress?:(p:number,msg:string)=>void}} opt state = ids of the last build, so the game updates the pack
- */
 export async function buildOutfitPack(picks, players, { packName, lang, state, onProgress = () => {} }) {
   const text = GAME_TEXT[lang] || GAME_TEXT.th, name = String(packName || '').trim() || text.title;
   const st = { token: state?.token || newToken(), bp: state?.bp || uuid(), rp: state?.rp || uuid(), data: state?.data || uuid(), res: state?.res || uuid(), script: state?.script || uuid(), version: (Number(state?.version) || 0) + 1 };
@@ -40,8 +32,7 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
   const cats = ['head', 'outfit'].filter((k) => picks.some((p) => p.kind === k)), withCats = cats.length > 1;
 
   const units = [], list = [], itemTex = { [`${token}_menu`]: { textures: `textures/${token}/menu` } }, icons = new Map();
-  const used = new Set(), closed = [], kept = new Map(); // license text → number of its folder
-  // every item keeps the license it came with: on top of its files, next to them, and in licenses/
+  const used = new Set(), closed = [], kept = new Map();
   const keep = (lic, what, dirs = []) => {
     if (!lic?.files.length) return;
     const key = lic.files.map((x) => x.text).join('\0');
@@ -57,7 +48,6 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
     used.add(id);
     units.push(u);
     const top = o.license?.header ? `/*\n${o.license.header}\n*/\n` : '';
-    // render controllers and arms stay bare: with a comment on them the game drew no arm in first person
     for (const [path, d] of u.files) put(RP + path, typeof d === 'string' && /^(models|animations|animation_controllers)\/.*\.json$/.test(path) && !/arms\.geo\.json$/.test(path) ? top + d : d);
     keep(o.license, p.name, [`${RP}models/entity/${token}/${i + 1}/`, `${RP}textures/${token}/${i + 1}/`]);
     let icon = `${token}_menu`;

@@ -4,9 +4,9 @@ import './style.css';
 import morphdom from 'morphdom';
 import { STR } from './i18n.js';
 import { createOutfitsPage } from './noarmor/page.js';
+import { createPolicy } from './policy.js';
 import { PRESETS, RESOLUTIONS, MAX_LODS, normalizeSettings, validateSettings, estimateExtraMB, settingsFor } from './core/settings.js';
 
-// ---------- storage (always guarded) ----------
 const store = {
   get(k, d) {
     try {
@@ -20,28 +20,26 @@ const store = {
     try {
       localStorage.setItem('sal:' + k, JSON.stringify(v));
     } catch {
-      /* private mode etc. */
     }
   },
 };
 
-// ---------- state ----------
 const state = {
-  lang: store.get('lang', (navigator.language || '').startsWith('th') ? 'th' : 'en') === 'en' ? 'en' : 'th',
+  lang: store.get('lang', 'th') === 'en' ? 'en' : 'th',
   settings: normalizeSettings(store.get('settings', PRESETS.balanced)),
-  overrides: store.get('overrides', {}), // key → full settings object
+  overrides: store.get('overrides', {}),
   armors: [],
   selected: new Set(),
   duplicates: [],
-  dupChoice: {}, // identifier → key
+  dupChoice: {},
   skipped: [],
   warnings: [],
   showAll: false,
   busy: false,
   result: null,
-  preset: store.get('preset', 'balanced'), // null = custom
-  open: {}, // armor key → preview open
-  previews: {}, // armor key → { sig, levels:[{r,url}] }
+  preset: store.get('preset', 'balanced'),
+  open: {},
+  previews: {},
   advOpen: false,
   expertOpen: false,
   sliders: store.get('sliders', { res: 50, hide: 64 }),
@@ -66,7 +64,6 @@ worker.onmessage = ({ data: m }) => {
   }
 };
 
-// ---------- actions ----------
 async function onFiles(files) {
   if (!files.length) return;
   state.busy = true;
@@ -139,7 +136,6 @@ function save() {
   store.set('overrides', state.overrides);
 }
 
-// ---------- armor sets: pieces (head/chest/legs/feet) sharing geometry + texture ----------
 const setOf = (key) => state.armors.find((a) => a.key === key)?.setKey || key;
 function armorGroups(list) {
   const m = new Map();
@@ -150,7 +146,6 @@ function armorGroups(list) {
   }
   return [...m.values()];
 }
-/** "ryo_body1:ryo_body1_head" ×4 → ["head","chest","legs","feet"] (common prefix removed) */
 function pieceNames(ids) {
   if (ids.length < 2) return ids;
   let pre = ids[0];
@@ -158,7 +153,6 @@ function pieceNames(ids) {
   return ids.map((id) => id.slice(pre.length).replace(/^[_:.-]+/, '') || id);
 }
 
-// ---------- level preview (real texture, downscaled in the worker) ----------
 const effSettings = (key) => settingsFor(state.settings, state.overrides[key]);
 const previewSig = (key) => JSON.stringify(effSettings(key));
 function requestPreview(gid, memberKey) {
@@ -172,11 +166,9 @@ async function onPreview(m) {
   m.key = m.gid;
   const old = state.previews[m.key];
   if (old?.pending !== m.id) return;
-  // three.js is loaded only when a preview is first needed (keeps first load small on phones)
   const { renderModel } = await import('./preview3d.js').catch(() => ({ renderModel: async () => null }));
   const levels = [];
   for (const l of m.levels) {
-    // 3D render of the (reduced) model; falls back to the flat texture
     const url = (await renderModel(l.geo, l.png, { blend: m.blend }).catch(() => null)) || URL.createObjectURL(new Blob([l.png], { type: 'image/png' }));
     levels.push({ r: l.r, url });
   }
@@ -186,7 +178,6 @@ async function onPreview(m) {
   render();
 }
 
-// ---------- rendering ----------
 function setProgress(p, msg = '', page = 'lod') {
   if (page !== state.page) return;
   const el = $('#progress');
@@ -213,11 +204,6 @@ const ICON = {
 const stepHead = (n, title, extra = '') =>
   `<div class="head"><div class="title"><span class="num">${n}</span><h2>${title}</h2></div>${extra}</div>`;
 
-/** Advanced settings form; `path` = 'g' for global or armor key for overrides. */
-/**
- * Advanced per-level form; `path` = 'g' for global or the armor-set id for overrides.
- * In graphics mode it shows two profiles: Simple (main settings) and Fancy (`fancy.*`, 0 levels allowed).
- */
 function settingsForm(s, path) {
   if (s.gate !== 'graphics') return profileForm(s, path, '', 1, t('lodCount'));
   return profileForm(s, path, '', 1, t('lodCountSimple')) + profileForm({ ...s.fancy, gate: 'all' }, path, 'fancy.', 0, t('lodCountFancy'));
@@ -259,7 +245,6 @@ function setField(obj, f, val) {
   o[parts.at(-1)] = val;
 }
 
-/** Preview tiles: one per LOD level (+ a hidden tile when hiding is on). */
 function previewStrip(g) {
   const a = g.members[0];
   const s = effSettings(g.id);
@@ -281,16 +266,16 @@ function previewStrip(g) {
     .join('')}</div>`;
 }
 
-/** Patch the DOM instead of replacing it, so CSS transitions/animations keep running. */
 function patch(html) {
   const next = document.createElement('main');
   next.id = 'app';
+  next.inert = $('#app').inert;
   next.innerHTML = html;
   morphdom($('#app'), next, {
     onBeforeElUpdated(from, to) {
       if (from.isEqualNode(to)) return false;
-      if (from.type === 'file') { from.disabled = to.disabled; return false; } // never reset the file picker
-      if (from.type === 'text' && from === document.activeElement) return false; // someone is typing
+      if (from.type === 'file') { from.disabled = to.disabled; return false; }
+      if (from.type === 'text' && from === document.activeElement) return false;
       if (from.dataset?.slider && from === document.activeElement && state.dragging) return false;
       return true;
     },
@@ -310,7 +295,6 @@ function sliderText(k, v) {
   const last = state.settings.levels[state.settings.lodCount - 1].distance;
   return Math.max(v, last + 1) + ' ' + t('blocks');
 }
-/** Apply a simple slider to the global settings. */
 function applySlider(k, v) {
   const s = structuredClone(state.settings);
   if (k === 'res') {
@@ -353,7 +337,7 @@ function render() {
     <button id="lang" type="button" class="pill">TH / EN</button>
   </header>
   <div id="page-${state.page}" class="page">${state.page === 'na' ? naPage.view() : lodView()}</div>
-  <footer>© 2026 SamSoSleepy · SleepyShop · ${t('licenseShort')} · <a href="https://github.com/samsosleepy2007/Minecraft-bedrock-client-for-roleplay" target="_blank" rel="noopener">${t('source')}</a></footer>
+  <footer>© 2026 SamSoSleepy · SleepyShop · ${t('licenseShort')} · <button id="policy" type="button" class="flink">${t('policy')}</button></footer>
   </div>`);
 }
 
@@ -462,8 +446,14 @@ function lodView() {
   </div>`;
 }
 
-// ---------- events (delegated) ----------
 const app = document.getElementById('app');
+function switchLang() {
+  state.lang = state.lang === 'th' ? 'en' : 'th';
+  store.set('lang', state.lang);
+  document.documentElement.lang = state.lang;
+  render();
+}
+const policy = createPolicy({ lang: () => state.lang, setLang: switchLang, store, esc });
 app.addEventListener('change', (e) => {
   const el = e.target;
   if (state.page === 'na') return void (naPage.onChange(el) && render());
@@ -530,17 +520,14 @@ app.addEventListener('toggle', (e) => {
 }, true);
 const DETAILS_STATE = { adv: 'advOpen', expert: 'expertOpen', how: 'howOpen' };
 app.addEventListener('click', (e) => {
-  // remember <details> state at click time, so a re-render in between cannot close it
   const sm = e.target.closest('summary');
   const key = sm && DETAILS_STATE[sm.parentElement.id];
   if (key) state[key] = !sm.parentElement.open;
   const el = e.target.closest('button');
   if (!el) return;
-  if (el.id === 'lang') {
-    state.lang = state.lang === 'th' ? 'en' : 'th';
-    store.set('lang', state.lang);
-    document.documentElement.lang = state.lang;
-  } else if (state.page === 'na') {
+  if (el.id === 'policy') return policy.open();
+  if (el.id === 'lang') return switchLang();
+  if (state.page === 'na') {
     if (!naPage.onClick(el)) return;
   } else if (el.dataset.preset) {
     const keep = { glowOff: state.settings.glowOff, debug: state.settings.debug, armorStand: state.settings.armorStand, gate: state.settings.gate, fancy: state.settings.fancy };
@@ -557,11 +544,10 @@ app.addEventListener('click', (e) => {
   render();
 });
 
-// files can be dropped anywhere on the page
 for (const type of ['dragover', 'drop']) window.addEventListener(type, (e) => {
   if (!e.dataTransfer?.types?.includes('Files')) return;
   e.preventDefault();
-  if (type !== 'drop') return;
+  if (type !== 'drop' || policy.isOpen()) return;
   const files = [...e.dataTransfer.files];
   if (state.page === 'na') naPage.addFiles(files);
   else if (!state.busy) onFiles(files);
@@ -570,44 +556,12 @@ window.addEventListener('hashchange', () => {
   state.page = location.hash === '#no-armor' ? 'na' : 'lod';
   render();
   window.scrollTo(0, 0);
-  showNotice();
 });
 
-// a chosen preset always uses its current definition (old saved values may be outdated)
 if (PRESETS[state.preset]) {
   state.settings = normalizeSettings({ ...structuredClone(PRESETS[state.preset]), glowOff: state.settings.glowOff, debug: state.settings.debug, armorStand: state.settings.armorStand, gate: state.settings.gate, fancy: state.settings.fancy });
 }
 document.documentElement.lang = state.lang;
 render();
 
-// ---------- first-visit notice: read the install guide (at most once a week) ----------
-const WEEK = 7 * 24 * 60 * 60 * 1000;
-function showNotice() {
-  if (state.page !== 'lod' || $('.modal-wrap')) return;
-  const last = Number(store.get('noticeAt', 0)) || 0;
-  if (Date.now() - last < WEEK) return;
-  const box = document.createElement('div');
-  box.className = 'modal-wrap';
-  box.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="ntitle">
-    <h2 id="ntitle">${t('noticeTitle')}</h2>
-    <p>${t('noticeBody')}</p>
-    <div class="btns"><button type="button" class="btn primary" data-n="read">${t('noticeRead')}</button>
-    <button type="button" class="btn" data-n="ok">${t('noticeOk')}</button></div></div>`;
-  const close = (read) => {
-    store.set('noticeAt', Date.now());
-    box.classList.add('out');
-    setTimeout(() => box.remove(), 250);
-    if (read) {
-      state.howOpen = true;
-      render();
-      $('#how')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-  box.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-n]');
-    if (b) close(b.dataset.n === 'read');
-  });
-  document.body.append(box);
-  box.querySelector('[data-n=read]').focus();
-}
-showNotice();
+policy.ask();

@@ -1,8 +1,6 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// Models: the player's skeleton, which parts of the player a model covers, and the copy that hangs on the player.
 
-/** The player's bones the game moves: name → [parent, pivot]. */
 export const SKELETON = {
   root: [null, [0, 0, 0]],
   waist: ['root', [0, 12, 0]],
@@ -21,13 +19,11 @@ for (const s of ['right', 'left']) {
   for (const n of ['sleeve', 'armarmor']) FOLLOWS[s + n] = s + 'Arm';
   for (const n of ['pants', 'legging', 'boot', 'sock']) FOLLOWS[s + n] = s + 'Leg';
 }
-/** The player's bone an attachable's bone follows by its name, or null. */
 export const followed = (name) => FOLLOWS[String(name).toLowerCase()] || null;
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' && v !== null ? Number(v) : d);
 const vec3 = (a) => [0, 1, 2].map((i) => num(Array.isArray(a) ? a[i] : 0));
 
-/** Map id → {def, legacy, parent, fmt} of every geometry in a file. */
 export function indexGeometries(json, map) {
   const fmt = String(json.format_version || '1.12.0');
   if (Array.isArray(json['minecraft:geometry'])) {
@@ -40,7 +36,6 @@ export function indexGeometries(json, map) {
   }
 }
 
-/** One plain model: old formats and inheritance resolved. Returns null when it is not in the pack. */
 export function resolveGeometry(id, map, depth = 0) {
   const g = map.get(id);
   if (!g || depth > 20) return null;
@@ -75,7 +70,6 @@ export function resolveGeometry(id, map, depth = 0) {
   return { description, bones, fmt: /^1\.8\b/.test(g.fmt) ? '1.12.0' : g.fmt, missingParent: !!g.parent && (!base || base.missingParent) };
 }
 
-/** Share (0–1) of a face's picture that is not see-through. */
 function coverage(img, f, tw, th) {
   if (!f || !Array.isArray(f.uv)) return 0;
   const [u, v] = f.uv.map(Number);
@@ -101,7 +95,6 @@ function facesOf(c) {
     up: { uv: [u + d, v], uv_size: [w, d] }, down: { uv: [u + d + w, v], uv_size: [w, d] },
   };
 }
-/** Something to see on this cube? Without a readable picture every cube counts. */
 export const painted = (c, img, D) => !img || Object.values(facesOf(c)).some((f) => coverage(img, f, D.texture_width, D.texture_height) > 0.02);
 const solid = (c, img, D) => !img || ['north', 'south', 'east', 'west'].every((k) => coverage(img, facesOf(c)[k], D.texture_width, D.texture_height) > 0.7);
 
@@ -110,7 +103,6 @@ const LIMB_BOX = {
   rightArm: [[-7, 12, -2], [-4, 24, 2]], leftArm: [[4, 12, -2], [7, 24, 2]],
   rightLeg: [[-3.9, 0, -2], [0.1, 12, 2]], leftLeg: [[-0.1, 0, -2], [3.9, 12, 2]],
 };
-/** Which of the player's own limbs the model wraps completely. */
 export function coveredLimbs(geo, img) {
   const by = new Map(geo.bones.map((b) => [b.name.toLowerCase(), b]));
   const turned = (b) => { for (let x = b, i = 0; x && i < 200; i++) { if (x.rotation?.some((r) => Math.abs(r) > 1)) return true; x = x.parent && by.get(String(x.parent).toLowerCase()); } return false; };
@@ -134,9 +126,7 @@ export function coveredLimbs(geo, img) {
   }).map(([k]) => k);
 }
 
-/** 'head' = seen on the head only (long hair included), else 'outfit'. */
 export function kindOf(geo, img) {
-  // names may say nothing (protected packs): a box where the head is makes that bone, and what hangs on it, a head
   const headBox = (c) => c.origin?.[1] >= 23 && c.origin[1] <= 25 && c.size?.every((n) => n >= 7 && n <= 9.5);
   const by = new Map(geo.bones.map((b) => [b.name.toLowerCase(), b]));
   let high = 0, low = 0;
@@ -156,10 +146,6 @@ export function kindOf(geo, img) {
   return high > low * 3 ? 'head' : 'outfit';
 }
 
-/**
- * The model as it goes into the player: the player's bones stay empty, every bone of the outfit gets its own name and
- * hangs on the player's bone it used to follow. So the outfit's animations never move the skin or another outfit.
- */
 export function hangOnPlayer(geo, id, prefix, textureKey = (k) => k) {
   const names = new Map(geo.bones.map((b) => [b.name.toLowerCase(), b.name]));
   const need = new Set(['root', 'waist', 'body', 'head', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg']);
@@ -178,7 +164,6 @@ export function hangOnPlayer(geo, id, prefix, textureKey = (k) => k) {
   return { description: { ...geo.description, identifier: id }, bones: skeleton.concat(bones) };
 }
 
-/** {rightArm:[bones], leftArm:[bones]} of a hung model that show something, for first person. */
 export function armBones(geo, img) {
   const out = {};
   for (const arm of ['rightArm', 'leftArm']) {
@@ -189,7 +174,6 @@ export function armBones(geo, img) {
   }
   return out;
 }
-/** Model with the arms only (and the hand bones: held items hang on them). */
 export function armsOnly(geo, arms, id) {
   const keep = new Set(['root', 'waist', 'body', ...Object.values(arms).flatMap((a) => a.all)]);
   const bones = geo.bones.filter((b) => keep.has(b.name));

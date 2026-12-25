@@ -103,7 +103,7 @@ describe('geometry', () => {
     ] }] };
     const r = reduceGeometryDef(d, { dedupePlanes: true });
     expect(r.bones[0].cubes).toHaveLength(1);
-    expect(r.bones[0].cubes[0].size[0]).toBe(13); // z 3.8 is in front of z 4.2
+    expect(r.bones[0].cubes[0].size[0]).toBe(13);
   });
   it('min cube size removes tiny cubes; uv untouched', () => {
     const r = reduceGeometryDef(def, { minCubeSize: 1, dedupePlanes: true });
@@ -127,17 +127,16 @@ describe('texture', () => {
     expect([...ba].some((a) => a !== 0 && a !== 255)).toBe(true);
   });
   it('decodes TGA (uncompressed + RLE, bottom-up)', () => {
-    // 2x2: bottom row first. pixels BGRA
     const head = (type) => Uint8Array.from([0, 0, type, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 32, 8]);
-    const raw = [0, 0, 255, 255, 0, 255, 0, 255, 255, 0, 0, 255, 255, 255, 255, 10]; // bottom: red, green; top: blue, white(a=10)
+    const raw = [0, 0, 255, 255, 0, 255, 0, 255, 255, 0, 0, 255, 255, 255, 255, 10];
     const t1 = new Uint8Array([...head(2), ...raw]);
     const img = decodeTga(t1);
     expect([img.width, img.height]).toEqual([2, 2]);
-    expect([...img.data.slice(0, 4)]).toEqual([0, 0, 255, 255]); // top-left = blue
-    expect([...img.data.slice(4, 8)]).toEqual([255, 255, 255, 10]); // top-right = white a10
-    expect([...img.data.slice(8, 12)]).toEqual([255, 0, 0, 255]); // bottom-left = red
+    expect([...img.data.slice(0, 4)]).toEqual([0, 0, 255, 255]);
+    expect([...img.data.slice(4, 8)]).toEqual([255, 255, 255, 10]);
+    expect([...img.data.slice(8, 12)]).toEqual([255, 0, 0, 255]);
     const rle = new Uint8Array([...head(10), 0x81, 0, 0, 255, 255, 0x01, 255, 0, 0, 255, 255, 255, 255, 10]);
-    expect([...decodeTga(rle).data.slice(8, 12)]).toEqual([255, 0, 0, 255]); // bottom-left red
+    expect([...decodeTga(rle).data.slice(8, 12)]).toEqual([255, 0, 0, 255]);
     expect(tgaSize(t1)).toEqual({ width: 2, height: 2 });
   });
   it('flattenGlow makes glow pixels solid, keeps transparency', () => {
@@ -195,7 +194,6 @@ describe('scan + build (fixture)', () => {
     expect(res.fileName).toBe('SleepyArmorLite.mcpack');
     const z = await JSZip.loadAsync(res.bytes);
     const names = Object.keys(z.files).filter((n) => !z.files[n].dir);
-    // every JSON file is strictly valid JSON
     for (const n of names.filter((n) => n.endsWith('.json'))) JSON.parse(await z.file(n).async('string'));
     expect(names).toContain('LICENSE.txt');
     expect(await z.file('LICENSE.txt').async('string')).toMatch(/PolyForm Noncommercial License 1\.0\.0/);
@@ -225,20 +223,17 @@ describe('scan + build (fixture)', () => {
     expect(att.geometry.lod1).toMatch(/^geometry\.sl_/);
     expect(att.render_controllers).toEqual(['controller.render.sleepy_hair_helmet_lod']);
 
-    // textures exist with expected sizes
     for (const [i, size] of [[1, 256], [2, 128], [3, 64]]) {
       const f = z.file(att.textures[`lod${i}`] + '.png');
       expect(pngSize(await f.async('uint8array'))).toEqual({ width: size, height: size });
     }
     expect(att.textures.lod1).toMatch(/^textures\/sl_lod\/sleepy_sample\//);
 
-    // geometry cube counts drop
     const g1 = JSON.parse(await z.file('models/entity/sl_lod/sleepy_sample/sleepy_sample_sleepy_hair_lod1.geo.json').async('string'));
     expect(g1['minecraft:geometry'][0].description.identifier).toBe(att.geometry.lod1);
-    expect(countCubes(g1['minecraft:geometry'][0])).toBe(5); // tiny cubes removed (plane dedupe is off)
+    expect(countCubes(g1['minecraft:geometry'][0])).toBe(5);
     expect(g1['minecraft:geometry'][0].bones).toHaveLength(5);
 
-    // render controller
     const rcf = JSON.parse(await z.file('render_controllers/sl_lod/sleepy_sample.render_controllers.json').async('string'));
     const rc = rcf.render_controllers['controller.render.sleepy_hair_helmet_lod'];
     expect(rc.geometry).toBe('Array.geo[math.min(v.sl_lod, 3)]');
@@ -247,7 +242,6 @@ describe('scan + build (fixture)', () => {
     expect(rc.part_visibility).toEqual([{ '*': 'v.sl_lod < 4' }, { ribbon: '(q.is_sneaking) && v.sl_lod < 4' }]);
     expect(rc.materials).toEqual([{ '*': 'Material.default' }]);
 
-    // vanilla-controller armor gets a generated controller; no animate added
     const chest = JSON.parse(await z.file('attachables/plate_chest.json').async('string'))['minecraft:attachable'].description;
     expect(chest.render_controllers).toEqual(['controller.render.sleepy_plate_chest_lod']);
     expect(chest.item).toEqual({ 'sleepy:plate_chest': "q.owner_identifier == 'minecraft:player' || q.owner_identifier == 'minecraft:armor_stand'" });
@@ -262,7 +256,7 @@ describe('scan + build (fixture)', () => {
     const res = await buildPack([hair, twin], { settings: settings() });
     const pngs = res.files.filter((f) => f.startsWith('textures/sl_lod/'));
     const geos = res.files.filter((f) => f.startsWith('models/entity/sl_lod/') && !f.includes('/original/'));
-    expect(pngs).toHaveLength(3); // one per LOD level, not per piece
+    expect(pngs).toHaveLength(3);
     expect(geos).toHaveLength(1);
     const z = await JSZip.loadAsync(res.bytes);
     const t1 = JSON.parse(await z.file('attachables/sleepy_hair_helmet.json').async('string'))['minecraft:attachable'].description;
@@ -282,7 +276,7 @@ describe('scan + build (fixture)', () => {
     expect(pre[1]).toContain("v.sl_g = q.graphics_mode_is_any('simple');");
     expect(pre[1]).toContain('v.sl_lod = v.sl_g * math.min(v.sl_ls, 3) + (1 - v.sl_g) * (math.min(v.sl_lf, 1) + 3 * (v.sl_lf > 0));');
     expect(pre[1]).toContain('v.sl_vis = v.sl_g * (v.sl_ls < 4) + (1 - v.sl_g) * 1;');
-    expect(pre[1]).not.toMatch(/\? \(v\.sl_d/); // no ternary nested in a true-branch
+    expect(pre[1]).not.toMatch(/\? \(v\.sl_d/);
     expect(pre[2]).toMatch(/^v\.sl_phys > 0 \? \{/);
     expect(Object.keys(att.textures)).toEqual(['default', 'enchanted', 'lod1', 'lod2', 'lod3', 'lod4']);
     expect(pngSize(await z.file(att.textures.lod4 + '.png').async('uint8array'))).toEqual({ width: 256, height: 256 });
@@ -290,7 +284,6 @@ describe('scan + build (fixture)', () => {
     expect(rc.geometry).toBe('Array.geo[math.min(v.sl_lod, 4)]');
     expect(rc.part_visibility[0]).toEqual({ '*': 'v.sl_vis > 0' });
     pre.forEach((l) => expect(bracesBalanced(l)).toBe(true));
-    // Fancy with 0 levels: index stays 0
     const res0 = await buildPack(a.armors, { settings: settings({ gate: 'graphics' }) });
     const att0 = JSON.parse(await (await JSZip.loadAsync(res0.bytes)).file('attachables/sleepy_hair_helmet.json').async('string'))['minecraft:attachable'].description;
     expect(att0.scripts.pre_animation[1]).toContain('v.sl_lf = 0;');
@@ -328,7 +321,6 @@ describe('scan + build (fixture)', () => {
     const hair = a.armors.find((x) => x.identifier === 'sleepy:hair_helmet');
     const res = await buildPack(a.armors, { settings: settings({ memoryMode: 'none' }), overrides: { [hair.key]: { lodCount: 1, hide: { enabled: false } } } });
     expect(res.files.filter((f) => f.startsWith('textures/sl_lod/'))).toEqual([]);
-    // self-contained: original geometry + textures copied at their original paths
     expect(res.files).toEqual(expect.arrayContaining(['models/entity/sl_lod/s/original/entity/hair.geo.json', 'models/entity/sl_lod/s/original/entity/chest.geo.json', 'textures/models/armor/hair.png', 'textures/models/armor/plate.png']));
     const z = await JSZip.loadAsync(res.bytes);
     const att = JSON.parse(await z.file('attachables/sleepy_hair_helmet.json').async('string'))['minecraft:attachable'].description;

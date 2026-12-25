@@ -1,6 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// The page "no armor slot": add files → pick outfits → check → one pack.
 export const NA_STR = {
   th: {
     title: 'แปลงแอดออนให้ใส่ชุดได้ ไม่ต้องใช้ช่องเกราะ', sub: 'ใส่ได้หลายไฟล์ รวมเป็นแพ็กเดียวให้ · ทำในเครื่องคุณ ไม่อัปโหลดไฟล์',
@@ -35,12 +34,10 @@ export const NA_STR = {
     p_clash: 'Same name as in another add-on, the first file wins: {0}', p_script_block: 'Some formulas could not be merged', p_draws_player: 'This add-on draws the player itself, it may overlap the outfit', p_second_player: 'Merged with another add-on that changes the player, try it in the game first', p_no_first_person: 'The outfit’s arms will not show in first person', p_skin_stays: 'The skin cannot be hidden, the add-on draws it: {0}',
   },
 };
-// what these mean for the result
 const FATAL = new Set(['no_attachable', 'no_model', 'no_picture', 'no_outfit', 'no_attachables', 'other_slot']);
 const MILD = new Set(['effects', 'no_animation']);
 const LOOK_LIMIT = 40;
 
-/** ctx = { lang(), esc, icon, store, render, stepHead, share, toast } from main.js */
 export function createOutfitsPage(ctx) {
   const { esc, icon, store } = ctx;
   const s = { files: [], picked: new Set(), set: {}, open: null, busy: false, progress: null, result: null, looks: {}, name: store.get('naName', ''), howOpen: false };
@@ -104,7 +101,6 @@ export function createOutfitsPage(ctx) {
     post({ type: 'build', picks, players: s.files.filter((f) => f.player).map((f) => f.id), packName: packName(), lang: ctx.lang(), state: store.get('naState:' + packName(), null) });
   }
 
-  /** Lines of the check column: [level, title, reasons]. */
   function report() {
     const lines = [], fine = [], clean = (l) => [...new Set(l)];
     for (const f of s.files) {
@@ -112,7 +108,7 @@ export function createOutfitsPage(ctx) {
       const bad = f.notes.filter((n) => FATAL.has(n.code)), rest = f.notes.filter((n) => !FATAL.has(n.code)).map((n) => t('n_' + n.code, n.detail));
       if (f.player) lines.push(['ok', f.name, clean([t('filePlayer'), ...rest])]);
       const good = [];
-      const byCode = new Map(); // the four pieces of one outfit fail together: one line, not four
+      const byCode = new Map();
       for (const n of bad) byCode.set(n.code, (byCode.get(n.code) || new Set()).add(n.detail || ''));
       for (const o of f.outfits) {
         if (!s.picked.has(o.key)) continue;
@@ -183,7 +179,6 @@ export function createOutfitsPage(ctx) {
     </div>`;
   }
 
-  /** @returns {boolean} true when the page must be drawn again */
   function onChange(el) {
     if (el.id === 'na-files') { const l = [...el.files]; el.value = ''; addFiles(l); return false; }
     if (el.id === 'na-name') { s.name = el.value; store.set('naName', s.name); return false; }

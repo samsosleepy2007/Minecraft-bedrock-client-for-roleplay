@@ -1,6 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
-// Self-made add-ons for the "no armor slot" converter (NOT real third-party add-ons), with the odd things outside packs do.
 import JSZip from 'jszip';
 import { encode } from 'fast-png';
 
@@ -11,7 +10,6 @@ export function picture(size = 64, clear = () => false) {
 }
 const cube = (origin, size, uv, more) => ({ origin, size, uv, ...more });
 
-/** A whole body: head, body, arms, legs, hair with springs, a legacy (1.8) model for the back piece. */
 export const BODY = {
   format_version: '1.12.0',
   'minecraft:geometry': [{
@@ -73,7 +71,6 @@ export const coatFiles = () => ({
   'RP/models/entity/body.geo.json': BODY, 'RP/models/entity/old.json': '// old\n' + JSON.stringify(OLD), 'RP/animations/a.json': ANIM, 'RP/animation_controllers/c.json': AC, 'RP/render_controllers/r.json': RC,
   'RP/textures/t/body.png': picture(), 'RP/textures/t/alt.png': picture(32), 'RP/textures/coat_icon.png': picture(16), 'RP/textures/item_texture.json': { texture_data: { coat: { textures: 'textures/coat_icon' } } },
 });
-/** A head for one slot: face cube + long hair, in a pack that has no behavior pack. */
 export const hairFiles = (id = 't:hair') => ({
   'manifest.json': manifest('resources', 'hair'),
   'attachables/hair.json': { format_version: '1.10.0', 'minecraft:attachable': { description: { identifier: id, materials: { default: 'entity_alphatest' }, textures: { default: 'textures/t/hair' }, geometry: { default: 'geometry.t.hair' }, scripts: { animate: [] }, render_controllers: ['controller.render.armor'] } } },
