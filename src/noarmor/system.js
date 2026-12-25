@@ -10,6 +10,35 @@ const UI_MODULE = '2bd50a27-ab5f-4f40-a596-3641627c635e';
 const DROP = /(^|\/)(sleepy_project\.json|sleepyarmor_outfits\.json|signatures\.json|contents\.json|manifest\.json)$/i;
 const isPlayerFile = (p, b) => { if (!/^entity\/.*\.json$/i.test(p)) return false; try { return parseBedrockJson(dec.decode(b))['minecraft:client_entity']?.description?.identifier === 'minecraft:player'; } catch { return false; } };
 
+const listIn = (src) => {
+  const at = /\bconst\s+ITEMS\s*=\s*\[/.exec(src);
+  if (!at) return null;
+  const from = at.index + at[0].length - 1;
+  for (let i = from, deep = 0, text = false; i < src.length; i++) {
+    const c = src[i];
+    if (text) { if (c === '\\') i++; else if (c === '"') text = false; }
+    else if (c === '"') text = true;
+    else if (c === '[' || c === '{') deep++;
+    else if ((c === ']' || c === '}') && !--deep) { try { return JSON.parse(src.slice(from, i + 1).replace(/\\(\\|x([0-9a-f]{2}))/gi, (m, _, h) => (h ? '\\u00' + h : m))); } catch { return null; } }
+  }
+  return null;
+};
+const strings = (o) => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(strings) : []);
+
+function readDressing(packs) {
+  const people = {}, code = packs.filter((k) => k.kind === 'BP').flatMap((k) => k.files.filter(([p]) => /^scripts\/.*\.js$/i.test(p)).map(([, b]) => dec.decode(b).replace(/\/\*[\s\S]*?\*\//g, '')));
+  let plain = code.length === 1;
+  for (const src of code) {
+    const items = listIn(src);
+    if (!Array.isArray(items) || !items.length) { plain = false; continue; }
+    for (const it of items) if (it?.lock === true && Array.isArray(it.allowed)) for (const id of strings([it.id, it.slots, it.ng, it.tw])) people[id] = it.allowed.map((x) => String(x).toLowerCase().trim());
+    const events = [...src.matchAll(/\b(?:afterEvents|beforeEvents)\s*\.\s*(\w+)/g)].map((m) => m[1]);
+    if (!/\bMENU_ITEM\b/.test(src) || /\bWEAPONS\b|\bplayAnimation\b/.test(src) || events.some((x) => x !== 'itemUse' && x !== 'playerSpawn')
+      || !items.every((it) => it?.slots && Array.isArray(it.effects) && !it.effects.length && !strings([it.ng, it.tw]).length)) plain = false;
+  }
+  return { people, plain };
+}
+
 export function readSystem(files, lang = {}) {
   const packs = [];
   for (const [p, bytes] of files) {
@@ -29,7 +58,8 @@ export function readSystem(files, lang = {}) {
   const molang = packs.some((k) => k.kind === 'BP' && k.files.some(([p, b]) => /^(entities|animations|animation_controllers|items)\/.*\.json$/i.test(p) && /(is_item_name_any|equipped_item_(any|all)_tags?|is_item_equipped)\s*\(\s*'slot\.armor/.test(dec.decode(b))));
   const menu = packs.some((k) => k.kind === 'BP' && (k.json.dependencies || []).some((d) => d?.module_name === '@minecraft/server-ui' || String(d?.uuid).toLowerCase() === UI_MODULE)
     && k.files.some(([p, b]) => /^scripts\/.*\.js$/i.test(p) && /\bsetEquipment\b|replaceitem/.test(dec.decode(b))));
-  return { packs, has, molang, menu };
+  const { people, plain } = readDressing(packs);
+  return { packs, has, molang, menu, people, only: menu && plain && has.join() === 'script' };
 }
 
 const rewriteCommands = (node, items, ns) => {

@@ -16,7 +16,7 @@ self.onmessage = async ({ data: msg }) => {
         const r = await readAddon(f.name, f.buffer), fid = 'f' + ++uid;
         if (r.player) players.set(fid, r.player);
         const list = r.outfits.map((o, k) => { const key = `${fid}.${k}`; outfits.set(key, o); return { key, id: o.id, name: o.name, ids: o.ids, slots: o.slots, kind: o.kind, hide: o.hide, issues: o.issues, closed: !!o.license?.closed, icon: o.icon || null }; });
-        send({ type: 'file', file: { id: fid, name: r.name, refused: r.refused, notes: r.notes, player: !!r.player, system: r.system && { has: r.system.has, molang: r.system.molang, menu: r.system.menu }, outfits: list } });
+        send({ type: 'file', file: { id: fid, name: r.name, refused: r.refused, notes: r.notes, player: !!r.player, system: r.system && { has: r.system.has, molang: r.system.molang, menu: r.system.menu, only: r.system.only, people: Object.keys(r.system.people).length > 0 }, outfits: list } });
       }
       send({ type: 'read-done' });
     } else if (msg.type === 'forget') {

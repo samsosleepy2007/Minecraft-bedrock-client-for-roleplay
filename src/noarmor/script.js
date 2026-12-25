@@ -3,7 +3,7 @@
 import { GROUP } from './player.js';
 
 export function menuScript(outfits, { token, menuItem, cats, text, bridge, give = true }) {
-  const J = (x) => JSON.stringify(x);
+  const J = (x) => JSON.stringify(x), lock = outfits.some((o) => o.allowed), mine = lock ? 'OUTFITS.filter((o) => may(player, o))' : 'OUTFITS';
   return `import { world, system, EquipmentSlot, ItemStack } from "@minecraft/server";
 import { ActionFormData, MessageFormData, ModalFormData } from "@minecraft/server-ui";
 
@@ -19,12 +19,12 @@ const WORN = "${token}_worn", ARMOR = "${token}_armor", STACK = "${token}_stack"
 const fill = (s, ...a) => s.replace(/\\{(\\d)\\}/g, (m, i) => a[i]);
 const slotItems = new Map(OUTFITS.flatMap((o) => Object.values(o.slots).map((id) => [id, o])));
 
-function flag(player, key) { try { return player.getDynamicProperty(key) === true; } catch (e) { return false; } }
+${lock ? 'const may = (player, o) => !o.allowed || o.allowed.includes(player.name.toLowerCase().trim());\n' : ''}function flag(player, key) { try { return player.getDynamicProperty(key) === true; } catch (e) { return false; } }
 const armorMode = (player) => flag(player, ARMOR);
 const canStack = (player) => flag(player, STACK);
 
 // what is chosen, kept for each player · in armor mode nothing is drawn on the player itself
-function chosen(player) { try { const ids = String(player.getDynamicProperty(WORN) || "").split(","); return OUTFITS.filter((o) => ids.includes(o.id)); } catch (e) { return []; } }
+function chosen(player) { try { const ids = String(player.getDynamicProperty(WORN) || "").split(","); return OUTFITS.filter((o) => ids.includes(o.id)${lock ? ' && may(player, o)' : ''}); } catch (e) { return []; } }
 const shown = (player) => (armorMode(player) ? [] : chosen(player));
 
 // player.id -> how often "nothing on" is still repeated after the last outfit came off; then this player costs nothing
@@ -101,7 +101,7 @@ const status = (player) => "§7" + T.stackLine + (canStack(player) ? "§a" + T.y
 const row = (player, o) => ({ text: o.name + (shown(player).includes(o) ? "\\n§2" + T.on : ""), icon: o.icon, run: () => (armorMode(player) ? wearSlot(player, o) : toggle(player, o)) });
 
 async function category(player, c) {
-  await page(player, CATS[c], "§e" + T.choose + "\\n" + status(player), [{ text: T.back, run: () => menu(player) }].concat(OUTFITS.filter((o) => o.cat === c).map((o) => row(player, o))));
+  await page(player, CATS[c], "§e" + T.choose + "\\n" + status(player), [{ text: T.back, run: () => menu(player) }].concat(${mine}.filter((o) => o.cat === c).map((o) => row(player, o))));
 }
 
 async function takeOff(player) {
@@ -126,8 +126,8 @@ async function settings(player) {
 
 async function menu(player) {
   const rows = [{ text: T.settings, run: () => settings(player) }, { text: "§c" + T.off, run: () => takeOff(player) }];
-  if (CATS.length) CATS.forEach((name, c) => rows.push({ text: name, icon: OUTFITS.find((o) => o.cat === c).icon, run: () => category(player, c) }));
-  else for (const o of OUTFITS) rows.push(row(player, o));
+  if (CATS.length) CATS.forEach((name, c) => ${lock ? '{ const first = ' + mine + '.find((o) => o.cat === c); if (first) rows.push({ text: name, icon: first.icon, run: () => category(player, c) }); }' : 'rows.push({ text: name, icon: OUTFITS.find((o) => o.cat === c).icon, run: () => category(player, c) })'});
+  else for (const o of ${mine}) rows.push(row(player, o));
   await page(player, T.title, "§e" + (CATS.length ? T.chooseCat : T.choose) + "\\n" + status(player) + "\\n\\n§8" + T.madeWith, rows);
 }
 
@@ -141,7 +141,7 @@ ${bridge ? `system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (!player || player.typeId !== "minecraft:player") return;
   if (ev.id === "${token}:wear") {
     const o = LINKED.find((x) => x.id === msg), cur = chosen(player);
-    if (!o) return;
+    if (!o${lock ? ' || !may(player, o)' : ''}) return;
     if (armorMode(player)) { const slot = SLOTS.find((x) => o.old[x.key]); if (!wornSlots(player).some((w) => slotItems.get(w.item.typeId) === o)) equip(player, slot, o.slots[slot.key]); mark(player); }
     else if (!cur.includes(o)) save(player, cur.filter((x) => canStack(player) || !x.places.some((p) => o.places.includes(p))).concat(o));
     else mark(player);
@@ -156,7 +156,7 @@ ${bridge ? `system.afterEvents.scriptEventReceive.subscribe((ev) => {
 ` : ''}// repeated for players who just joined or came into view · only for those wearing an outfit
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
-${bridge ? '    if (armorMode(player)) mark(player);\n' : ''}    if (!shown(player).length) { const n = offLeft.get(player.id); if (!n) continue; if (n > 1) offLeft.set(player.id, n - 1); else offLeft.delete(player.id); }
+${lock ? '    for (const w of wornSlots(player)) if (!may(player, slotItems.get(w.item.typeId))) equip(player, w.slot, null);\n' : ''}${bridge ? '    if (armorMode(player)) mark(player);\n' : ''}    if (!shown(player).length) { const n = offLeft.get(player.id); if (!n) continue; if (n > 1) offLeft.set(player.id, n - 1); else offLeft.delete(player.id); }
     send(player);
   }
 }, 40);
@@ -165,7 +165,7 @@ ${give || bridge ? `world.afterEvents.playerSpawn.subscribe((ev) => {
   if (!ev.initialSpawn) return;
   const player = ev.player;
   system.runTimeout(() => {
-${bridge ? '    mark(player);\n' : ''}${give ? `    try {
+${bridge ? '    mark(player);\n' : ''}${give ? `${lock ? '    if (!' + mine + '.length) return;\n' : ''}    try {
       const bag = player.getComponent("minecraft:inventory").container;
       for (let i = 0; i < bag.size; i++) if (bag.getItem(i)?.typeId === MENU_ITEM) return;
       if (bag.addItem(new ItemStack(MENU_ITEM, 1))) player.dimension.spawnItem(new ItemStack(MENU_ITEM, 1), player.location);

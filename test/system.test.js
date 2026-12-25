@@ -43,10 +43,10 @@ const addon = () => {
   f['RP/sounds/skill.ogg'] = 'sound';
   return f;
 };
-async function make({ system = true, state, more = [], files = addon(), oldMenu } = {}) {
+async function make({ system = true, state, more = [], moreKind = 'outfit', files = addon(), oldMenu } = {}) {
   const r = await readAddon('coat.mcaddon', await zipOf(files));
   const picks = r.outfits.map((outfit) => ({ outfit, name: outfit.name, kind: outfit.kind, hide: outfit.hide, system }));
-  for (const f of more) for (const outfit of (await readAddon('hair.mcpack', await zipOf(f))).outfits) picks.push({ outfit, name: 'Hair', kind: 'outfit', hide: 'none', system });
+  for (const f of more) for (const outfit of (await readAddon('hair.mcpack', await zipOf(f))).outfits) picks.push({ outfit, name: 'Hair', kind: moreKind, hide: 'none', system });
   const b = await buildOutfitPack(picks, [], { packName: 'Test', lang: 'en', state, oldMenu }), out = {};
   for (const f of Object.values((await JSZip.loadAsync(b.bytes)).files)) if (!f.dir) out[f.name] = /\.(json|js|txt|mcfunction|lang)$/.test(f.name) ? await f.async('string') : await f.async('uint8array');
   return { ...b, r, files: out, t: b.state.token };
@@ -80,6 +80,58 @@ describe('one menu item in the game', () => {
     a['BP/scripts/main.js'] = SKILL.replace(/setEquipment/g, 'getEquipment');
     b['BP/manifest.json'] = b['BP/manifest.json'].replace(/,\{"module_name":"@minecraft\/server-ui"[^}]*\}/, '');
     for (const files of [a, b]) { const m = await make({ files }); expect([m.r.system.menu, m.ownMenu]).toEqual([false, true]); }
+  });
+});
+
+const hex = (s) => s.replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')).replace(/ann/g, '\\x61\\x6e\\x6e');
+const dresser = (item = {}, extra = '') => `/* LICENSE */
+import { world, system, EquipmentSlot, ItemStack } from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
+const MENU_ITEM="t:ui";
+const ITEMS=${hex(JSON.stringify([{ name: 'โค้ต [1]', icon: 'a', slots: { head: 't:coat_head', chest: 't:coat_chest', legs: 't:coat_legs', feet: 't:coat_feet' }, ng: {}, tw: {}, lock: true, allowed: ['ann'], give: true, effects: [], ...item }]))};
+world.afterEvents.itemUse.subscribe((ev)=>{ if(ev.itemStack.typeId===MENU_ITEM) ev.source.getComponent("minecraft:equippable").setEquipment(EquipmentSlot.Head,new ItemStack(ITEMS[0].slots.head,1)); });
+system.runInterval(()=>{},10);
+world.afterEvents.playerSpawn.subscribe(()=>{});${extra}
+`;
+const locked = (item, extra) => { const f = addon(); for (const k of Object.keys(f)) if (/^BP\/(functions|entities|blocks|animation_controllers|dialogue)\//.test(k)) delete f[k]; f['BP/scripts/main.js'] = dresser(item, extra); return f; };
+
+describe('an add-on whose script is only a dressing menu', () => {
+  const dirs = (m) => [...new Set(Object.keys(m.files).map((p) => p.split('/')[0]))].length;
+  const world = async (m) => { const g = game(m.files, { major: 1 }), menu = `${m.t}:menu`, p = {}; for (const n of ['Ann', 'Bob']) { p[n] = g.newPlayer(n); await g.spawn(p[n]); } return { g, menu, ...p, use: (who, ...a) => g.use(/^na[^_]+_BP/, who, menu, ...a), on: (who) => Object.keys(who.V).filter((k) => who.V[k]).map((k) => k.split('_').pop()).join(), given: (who) => who.bag.filter((i) => i.typeId === menu).length }; };
+  it('alone: its own menu stays', async () => {
+    const m = await make({ files: locked() });
+    expect([m.r.system.only, m.ownMenu, dirs(m)]).toEqual([true, false, 4]);
+  });
+  it('with others: one menu, one pair of packs, and only its people may wear it', async () => {
+    const m = await make({ files: locked(), more: [hairFiles()] }), w = await world(m);
+    expect([m.ownMenu, m.carried, dirs(m), w.given(w.Ann), w.given(w.Bob)]).toEqual([true, [], 2, 1, 1]);
+    await w.use(w.Ann, 'Coat'); expect(w.on(w.Ann)).toBe('show1');
+    expect([(await w.use(w.Bob, 'Coat')).map((f) => f.b), w.on(w.Bob)]).toEqual([[['Settings', '§cTake off', 'Hair']], '']);
+    await w.use(w.Bob, 'Hair'); expect(w.on(w.Bob)).toBe('show2');
+  });
+  it('the people list holds in armor slot mode too', async () => {
+    const m = await make({ files: locked(), more: [hairFiles()] }), w = await world(m), id = Object.keys(m.files).map((p) => /_BP\/items\/(o\w+)_head\.json$/.exec(p)?.[1]).filter(Boolean).find((x) => m.r.outfits[0].id === x);
+    w.Bob.worn.Head = w.g.item(`${m.t}:${id}_head`); w.Ann.worn.Head = w.g.item(`${m.t}:${id}_head`);
+    for (let i = 0; i < 4; i++) await w.g.tick();
+    expect([!!w.Bob.worn.Head, !!w.Ann.worn.Head]).toEqual([false, true]);
+  });
+  it('the menu asked for instead of its own, or its systems left behind: still only its people', async () => {
+    for (const o of [{ oldMenu: false }, { system: false }]) { const m = await make({ files: locked(), ...o }), w = await world(m); expect([m.ownMenu, dirs(m), w.given(w.Ann), w.given(w.Bob)]).toEqual([true, 2, 1, 0]); }
+  });
+  it('anything more than dressing comes along whole', async () => {
+    for (const files of [locked({ effects: [{ id: 'speed' }] }), locked({ ng: { head: 't:x' } }), locked({}, '\nworld.afterEvents.entityHitEntity.subscribe(()=>{});'), locked({}, '\nconst WEAPONS=[];'), { ...locked(), 'BP/scripts/skill.js': 'export {};' }]) {
+      const m = await make({ files, more: [hairFiles()] });
+      expect([m.r.system.only, dirs(m)]).toEqual([false, 4]);
+      expect(m.files[`${m.t}_BP/scripts/main.js`]).toContain('"allowed":["ann"]');
+    }
+  });
+  it('a category with nothing for this player is not shown', async () => {
+    const m = await make({ files: locked(), more: [hairFiles()], moreKind: 'head' }), w = await world(m), first = async (who) => (await w.use(who, 'x'))[0].b;
+    expect([await first(w.Ann), await first(w.Bob)]).toEqual([['Settings', '§cTake off', 'Heads', 'Outfits'], ['Settings', '§cTake off', 'Heads']]);
+  });
+  it('no list, nothing about it in the menu', async () => {
+    const m = await make({ files: locked({ lock: false }), more: [hairFiles()] });
+    expect(m.files[`${m.t}_BP/scripts/main.js`]).not.toMatch(/allowed|may\(/);
   });
 });
 
