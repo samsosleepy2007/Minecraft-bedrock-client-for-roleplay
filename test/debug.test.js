@@ -1,6 +1,7 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
 import JSZip from 'jszip';
 import { molangError } from '../src/core/molang-check.js';
 import { readAddon } from '../src/noarmor/read.js';
@@ -57,6 +58,12 @@ describe('the log of what the site does', () => {
     expect(names.some((n) => n.startsWith(`${t}_1_RP/textures/item_texture`))).toBe(true);
     expect(of(l, 'i')).toContain('b_hand');
   });
+});
+
+it('both converted packs carry the SleepyShop picture', async () => {
+  const r = await readAddon('hair.mcpack', await zipOf(hairFiles())), x = await buildOutfitPack(r.outfits.map((outfit) => ({ outfit, name: 'Hair', kind: 'head', hide: 'none', system: true })), [], { packName: 'T', lang: 'th' });
+  const z = await JSZip.loadAsync(x.bytes), logo = [...fs.readFileSync(new URL('../src/assets/pack_icon.png', import.meta.url))];
+  for (const d of ['BP', 'RP']) expect([...(await z.file(`${x.state.token}_${d}/pack_icon.png`).async('uint8array'))]).toEqual(logo);
 });
 
 it('no number is missing from a line', async () => {
