@@ -1,5 +1,6 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
+import { crashAt } from '../core/crash.js';
 export const NA_STR = {
   th: {
     title: 'แปลงแอดออนให้ใส่ชุดได้ ไม่ต้องใช้ช่องเกราะ', sub: 'ใส่ได้หลายไฟล์ รวมเป็นแพ็กเดียวให้ · ทำในเครื่องคุณ ไม่อัปโหลดไฟล์',
@@ -48,7 +49,7 @@ export function createOutfitsPage(ctx) {
   const t = (k, ...a) => (NA_STR[ctx.lang()][k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i] ?? '');
   let worker = null;
   const post = (m, tr) => {
-    if (!worker) { worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); worker.onmessage = ({ data }) => onMessage(data); worker.onerror = (e) => { ctx.log('e', 'worker', e?.message || ''); s.busy = false; s.progress = null; ctx.toast(t('refused_bad_zip')); ctx.render(); }; }
+    if (!worker) { worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); worker.onmessage = ({ data }) => onMessage(data); worker.onerror = (e) => { ctx.log('e', 'worker', e?.message || '', crashAt(e)); s.busy = false; s.progress = null; ctx.toast(t('refused_bad_zip')); ctx.render(); }; }
     worker.postMessage(m, tr || []);
   };
   const all = () => s.files.flatMap((f) => f.outfits);
@@ -82,7 +83,7 @@ export function createOutfitsPage(ctx) {
   }
   async function draw(m) {
     const { renderModel } = await import('../preview3d.js').catch(() => ({ renderModel: async () => null }));
-    const url = m.geo && (await renderModel(m.geo, m.png, { trim: true }).catch((e) => { ctx.log('w', 'no_preview', String(e?.message || e)); return null; }));
+    const url = m.geo && (await renderModel(m.geo, m.png, { trim: true }).catch((e) => { const f = s.files.find((x) => x.outfits.some((o) => o.key === m.key)); ctx.log('w', 'no_preview', String(e?.message || e), { file: f?.name || '', path: f?.outfits.find((o) => o.key === m.key)?.ids.join(', '), raw: String(e?.stack || e).split('\n').slice(0, 6).join('\n') }); return null; }));
     if (!all().some((o) => o.key === m.key)) return url && URL.revokeObjectURL(url);
     s.looks[m.key] = url || null;
     ctx.render();

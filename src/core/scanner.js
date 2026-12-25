@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import JSZip from 'jszip';
 import { parseBedrockJson } from './json.js';
+import { jsonProblem, placeIn } from './json-place.js';
 import { listGeometries, countCubes, countPolys } from './geometry.js';
 import { imageSize, canDecode } from './texture.js';
 import { countMolang } from './molang.js';
@@ -40,34 +41,43 @@ const dirname = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '
 
 export async function scanAddon(fileName, data) {
   const files = await flatten(data);
-  const warnings = [];
+  const warnings = [], trouble = [];
   const slug = slugify(fileName);
   const roots = [];
   for (const [path, f] of files) {
     if (!/(^|\/)manifest\.json$/i.test(path)) continue;
+    let text = '';
     try {
-      const m = parseBedrockJson(await f.async('string'));
+      text = await f.async('string');
+      const m = parseBedrockJson(text);
       if ((m.modules || []).some((x) => x.type === 'resources')) roots.push({ root: dirname(path), manifest: m });
     } catch (e) {
       warnings.push(`manifest: ${path}: ${e.message}`);
+      trouble.push(['e', 'r_bad_json', path, jsonProblem(`${fileName} > ${path}`, text, e)]);
     }
   }
   const wearable = new Set();
   for (const [path, f] of files) {
-    if (!/(^|\/)items\/.*\.json$/i.test(path)) continue;
+    if (!/(^|\/)items\/.*\.json$/i.test(path) || /(^|\/)(__MACOSX\/|\._)/.test(path)) continue;
+    let text = '';
     try {
-      const it = parseBedrockJson(await f.async('string'))['minecraft:item'];
+      text = await f.async('string');
+      const it = parseBedrockJson(text)['minecraft:item'];
       const slot = it?.components?.['minecraft:wearable']?.slot || '';
       if (it?.description?.identifier && /armor/.test(slot)) wearable.add(it.description.identifier);
-    } catch {
+    } catch (e) {
+      trouble.push(['e', 'r_bad_json', path, jsonProblem(`${fileName} > ${path}`, text, e)]);
     }
   }
   const armors = [];
   for (const { root, manifest } of roots) {
-    const pack = await indexPack(files, root, warnings);
+    const pack = await indexPack(files, root, warnings, trouble, fileName);
     for (const [rel, att] of pack.attachables) {
       const a = describeArmor(att, rel, pack, warnings);
       if (!a) continue;
+      const file = `${fileName} > ${root}${rel}`, text = a.trouble.length ? await pack.local.get(rel).async('string') : '';
+      trouble.push(...a.trouble.map(([code, detail, path]) => ['w', code, detail, placeIn(file, text, ['minecraft:attachable', 'description', ...path], detail)]));
+      a.from = file;
       if (wearable.has(a.identifier)) a.likelyArmor = true;
       a.addonName = fileName;
       a.slug = slug;
@@ -77,17 +87,18 @@ export async function scanAddon(fileName, data) {
     }
   }
   await readTextureSizes(armors);
-  return { name: fileName, slug, armors, warnings, hasResourcePack: roots.length > 0 };
+  return { name: fileName, slug, armors, warnings, trouble, hasResourcePack: roots.length > 0 };
 }
 
-async function indexPack(files, root, warnings) {
+async function indexPack(files, root, warnings, trouble, fileName) {
   const local = new Map();
   for (const [p, f] of files) if (p.startsWith(root)) local.set(p.slice(root.length), f);
   const attachables = new Map();
   const geometries = new Map();
   const controllers = new Map();
   const animations = new Map();
-  const readJson = async (rel) => parseBedrockJson(await local.get(rel).async('string'));
+  let text = '';
+  const readJson = async (rel) => { text = ''; text = await local.get(rel).async('string'); return parseBedrockJson(text); };
   for (const rel of local.keys()) {
     if (!/\.json$/i.test(rel)) continue;
     try {
@@ -106,6 +117,7 @@ async function indexPack(files, root, warnings) {
       }
     } catch (e) {
       warnings.push(`JSON: ${root}${rel}: ${e.message}`);
+      trouble.push(['e', 'r_bad_json', root + rel, jsonProblem(`${fileName} > ${root}${rel}`, text, e)]);
     }
   }
   const findTexture = (ref) => {
@@ -142,10 +154,10 @@ function describeArmor(att, rel, pack, warnings) {
   const matKey = d.materials?.default ? 'default' : Object.keys(d.materials || {})[0];
   const material = matKey ? String(d.materials[matKey]) : '';
   const rcs = (d.render_controllers || []).map((r) => (typeof r === 'string' ? r : Object.keys(r)[0]));
-  const w = [];
-  if (!geo) w.push(`geometry ${geoId || '?'} not in pack`);
-  if (!tex) w.push(`texture ${texRef || '?'} not in pack`);
-  else if (!canDecode(tex.path)) w.push(`texture ${tex.path} is not PNG/TGA (kept original)`);
+  const w = [], trouble = [];
+  if (!geo) { w.push(`geometry ${geoId || '?'} not in pack`); trouble.push(['l_no_geo', geoId || '?', geoKey ? ['geometry', geoKey] : []]); }
+  if (!tex) { w.push(`texture ${texRef || '?'} not in pack`); trouble.push(['l_no_tex', texRef || '?', texKey ? ['textures', texKey] : []]); }
+  else if (!canDecode(tex.path)) { w.push(`texture ${tex.path} is not PNG/TGA (kept original)`); trouble.push(['l_tex_format', tex.path, ['textures', texKey]]); }
   const itemLike = rcs.some((r) => /item/i.test(r));
   const likelyArmor = (!itemLike && geo && (geo.def.bones || []).length >= 3) || ARMOR_HINT.test(material) || rcs.some((r) => /armor/i.test(r)) || ARMOR_HINT.test(d.identifier) || ARMOR_HINT.test(rel);
   return {
@@ -169,6 +181,7 @@ function describeArmor(att, rel, pack, warnings) {
     likelyArmor,
     glow: findGlow(d, rcs.length ? pack.controllers.get(rcs[0]) : null),
     warnings: w,
+    trouble,
     pack,
   };
 }

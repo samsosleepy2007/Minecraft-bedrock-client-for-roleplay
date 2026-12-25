@@ -4,20 +4,22 @@ import { scanAddon, summarize, findDuplicates, buildPack, decodeImage, canDecode
 
 const decoded = new Map();
 
-let armors = new Map();
+let armors = new Map(), doing = '';
 
 self.onmessage = async ({ data: msg }) => {
   try {
     if (msg.type === 'scan') {
       armors = new Map();
       const skipped = [];
-      const warnings = [];
+      const warnings = [], trouble = [];
       for (let i = 0; i < msg.files.length; i++) {
         const f = msg.files[i];
+        doing = f.name;
         self.postMessage({ type: 'progress', p: i / msg.files.length, msg: f.name });
         try {
           const r = await scanAddon(f.name, f.buffer);
           warnings.push(...r.warnings.map((w) => `${f.name}: ${w}`));
+          trouble.push(...r.trouble);
           if (!r.armors.length) skipped.push({ name: f.name, reason: r.hasResourcePack ? 'no_attachable' : 'no_rp' });
           for (const a of r.armors) {
             if (armors.has(a.key)) a.key += '#' + i;
@@ -28,7 +30,7 @@ self.onmessage = async ({ data: msg }) => {
         }
       }
       const list = [...armors.values()];
-      self.postMessage({ type: 'scanned', armors: list.map(summarize), duplicates: findDuplicates(list), skipped, warnings });
+      self.postMessage({ type: 'scanned', armors: list.map(summarize), duplicates: findDuplicates(list), skipped, warnings, trouble });
     } else if (msg.type === 'preview') {
       const a = armors.get(msg.key);
       const s = settingsFor(normalizeSettings(msg.settings), msg.override);
@@ -59,11 +61,11 @@ self.onmessage = async ({ data: msg }) => {
         settings: msg.settings,
         overrides: msg.overrides,
         packState: msg.packState,
-        onProgress: (p, m) => self.postMessage({ type: 'progress', p, msg: m }),
+        onProgress: (p, m) => { doing = String(m || ''); self.postMessage({ type: 'progress', p, msg: m }); },
       });
       self.postMessage({ type: 'built', bytes: res.bytes, fileName: res.fileName, packState: res.packState, report: res.report }, [res.bytes.buffer]);
     }
   } catch (e) {
-    self.postMessage({ type: 'error', message: String(e.message || e), code: e.code, identifier: e.identifier });
+    self.postMessage({ type: 'error', message: String(e.message || e), code: e.code, identifier: e.identifier, where: { file: doing || msg.key || '', path: msg.type, raw: String(e?.stack || e).split('\n').slice(0, 8).join('\n') } });
   }
 };

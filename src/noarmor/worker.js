@@ -5,13 +5,14 @@ import { buildOutfitPack } from './pack.js';
 import { encodePng, downscale } from '../core/texture.js';
 
 const outfits = new Map(), players = new Map();
-let uid = 0;
+let uid = 0, doing = '';
 
 self.onmessage = async ({ data: msg }) => {
   const send = (m, t) => self.postMessage(m, t || []), log = (...a) => send({ type: 'log', a });
   try {
     if (msg.type === 'read') {
       for (const [i, f] of msg.files.entries()) {
+        doing = f.name;
         send({ type: 'progress', p: i / msg.files.length, msg: f.name });
         const r = await readAddon(f.name, f.buffer, { log }), fid = 'f' + ++uid;
         if (r.player) players.set(fid, r.player);
@@ -31,11 +32,11 @@ self.onmessage = async ({ data: msg }) => {
       send({ type: 'look', key: msg.key, geo: o.main, png: encodePng(flat) });
     } else if (msg.type === 'build') {
       const picks = msg.picks.map((p) => ({ ...p, outfit: outfits.get(p.key) })).filter((p) => p.outfit);
-      const r = await buildOutfitPack(picks, msg.players.map((id) => players.get(id)).filter(Boolean), { packName: msg.packName, lang: msg.lang, state: msg.state, oneMenu: msg.oneMenu, log, onProgress: (p, m) => send({ type: 'progress', p, msg: m }) });
+      const r = await buildOutfitPack(picks, msg.players.map((id) => players.get(id)).filter(Boolean), { packName: msg.packName, lang: msg.lang, state: msg.state, oneMenu: msg.oneMenu, log, onProgress: (p, m) => { doing = String(m || ''); send({ type: 'progress', p, msg: m }); } });
       send({ type: 'built', ...r }, [r.bytes.buffer]);
     }
   } catch (e) {
-    log('e', 'failed', String(e?.stack || e).split('\n').slice(0, 4).join(' | '));
+    log('e', 'failed', String(e?.message || e), { file: doing || msg.packName || '', path: msg.type, raw: String(e?.stack || e).split('\n').slice(0, 8).join('\n') });
     send({ type: 'error', message: String(e?.message || e) });
   }
 };

@@ -6,6 +6,7 @@ import { STR } from './i18n.js';
 import { createOutfitsPage } from './noarmor/page.js';
 import { sizeOf } from './core/size.js';
 import { createDebug } from './debug.js';
+import { crashAt } from './core/crash.js';
 import { createPolicy } from './policy.js';
 import { PRESETS, RESOLUTIONS, MAX_LODS, normalizeSettings, validateSettings, estimateExtraMB, settingsFor } from './core/settings.js';
 
@@ -53,14 +54,14 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-worker.onerror = (e) => debug.log('e', 'worker', e?.message || '');
+worker.onerror = (e) => debug.log('e', 'worker', e?.message || '', crashAt(e));
 worker.onmessage = ({ data: m }) => {
   if (m.type === 'progress') setProgress(m.p, m.msg);
   else if (m.type === 'scanned') onScanned(m);
   else if (m.type === 'built') onBuilt(m);
   else if (m.type === 'preview') onPreview(m);
   else if (m.type === 'error') {
-    debug.log('e', 'failed', m.message);
+    debug.log('e', 'failed', m.message, m.where);
     state.busy = false;
     setProgress(null);
     alert(m.code === 'DUPLICATE' ? t('needDup') + ` (${m.identifier})` : m.message);
@@ -85,9 +86,9 @@ function onScanned(m) {
   setProgress(null);
   state.armors = m.armors;
   for (const a of m.armors) debug.log('i', 'l_armor', a.identifier, a.addonName || '');
-  for (const x of m.skipped) debug.log('e', 'l_skip', x.name, [t('reason_' + x.reason), x.detail].filter(Boolean).join(' · '));
-  for (const x of m.warnings) debug.log('w', 'l_warn', x);
-  for (const d of m.duplicates) debug.log('w', 'l_dup', d.identifier);
+  for (const x of m.skipped) debug.log(x.reason === 'bad_zip' ? 'e' : 'w', 'l_skip', x.name, t('reason_' + x.reason), { file: x.name, why: 'l_' + x.reason, raw: x.detail });
+  for (const x of m.trouble) debug.log(...x);
+  for (const d of m.duplicates) debug.log('w', 'l_dup', d.identifier, { file: m.armors.filter((a) => d.keys.includes(a.key)).map((a) => a.addonName).join(', '), path: 'minecraft:attachable › description › identifier', text: d.identifier });
   state.skipped = m.skipped;
   state.warnings = m.warnings;
   state.duplicates = m.duplicates;
@@ -118,6 +119,7 @@ function build() {
 }
 
 function onBuilt(m) {
+  for (const x of m.report.flatMap((r) => r.trouble || [])) debug.log(...x);
   debug.log('i', 'l_done', m.fileName, sizeOf(m.bytes.length));
   state.busy = false;
   setProgress(null);
@@ -209,6 +211,7 @@ const ICON = {
   share: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg>',
   hanger: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 10.5L3 16.6c-1 .7-.6 2.4.7 2.4h16.6c1.3 0 1.7-1.7.7-2.4L12 10.5z"/></svg>',
   copy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>',
+  ok: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
   close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   chev: '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
 };

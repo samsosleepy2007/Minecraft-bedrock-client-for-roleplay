@@ -8,12 +8,15 @@ export function molangError(src) {
   TOKEN.lastIndex = 0;
   for (let at = 0; at < text.length && text.slice(at).trim();) {
     const m = TOKEN.exec(text);
-    if (!m) return near(text, at + /^\s*/.exec(text.slice(at))[0].length);
+    if (!m) { const p = at + /^\s*/.exec(text.slice(at))[0].length; return problem(text, p, /[\d.]/.test(text[p]) ? 'f_number' : text[p] === "'" ? 'f_quote' : 'f_char'); }
     list.push({ k: m[1] ? 'n' : m[2] ? 's' : m[3] ? 'i' : 'o', v: m[1] || m[2] || m[3] || m[4], at: TOKEN.lastIndex - (m[1] || m[2] || m[3] || m[4]).length });
     at = TOKEN.lastIndex;
   }
   let i = 0;
-  const is = (...o) => list[i]?.k === 'o' && o.includes(list[i].v), fail = () => { throw list[i]?.at ?? text.length; };
+  const is = (...o) => list[i]?.k === 'o' && o.includes(list[i].v), fail = () => {
+    const t = list[i], b = list[i - 1], open = !b || (b.k === 'o' && !/^[)}\]]$/.test(b.v));
+    throw { stop: t?.at ?? text.length, why: !t ? 'f_end' : t.v === '+' && open ? 'f_plus' : t.k !== 'o' && !open ? 'f_join' : /^[)}\]]$/.test(t.v) ? 'f_close' : 'f_token' };
+  };
   const eat = (o) => { if (!is(o)) fail(); i++; };
   const block = () => { while (i < list.length && !is('}')) { if (is(';')) { i++; continue; } stmt(); if (is(';')) i++; else if (i < list.length && !is('}')) fail(); } };
   const stmt = () => {
@@ -37,7 +40,7 @@ export function molangError(src) {
     while (is('[')) { i++; expr(); eat(']'); }
     if (is('->')) { i++; unary(); }
   };
-  try { block(); if (i < list.length) fail(); } catch (e) { if (typeof e !== 'number') throw e; return near(text, e); }
+  try { block(); if (i < list.length) fail(); } catch (e) { if (e?.stop === undefined) throw e; return problem(text, e.stop, e.why); }
   return null;
 }
-const near = (text, at) => text.slice(Math.max(0, at - 24), at + 24).trim();
+const problem = (text, at, why) => ({ at, why, near: text.slice(Math.max(0, at - 24), at + 24).trim() });

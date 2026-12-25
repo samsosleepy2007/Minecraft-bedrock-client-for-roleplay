@@ -134,7 +134,7 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
   onProgress(1, '');
   const file = name.replace(/[\\/:*?"<>|\u0000-\u001f§]+/g, '_').trim().slice(0, 60) || 'outfits';
-  for (const n of base.notes.concat(pl.notes)) log('w', 'p_' + n.code, n.detail);
+  for (const n of base.notes.concat(pl.notes)) log('w', 'p_' + n.code, n.detail, n.at || { file: n.from || file + '.mcaddon' });
   log('i', 'b_done', file + '.mcaddon', sizeOf(bytes.length), ((Date.now() - began) / 1000).toFixed(1));
-  return { bytes, fileName: file + '.mcaddon', state: st, notes: base.notes.concat(pl.notes), count: picks.length, carried, items, menuItem };
+  return { bytes, fileName: file + '.mcaddon', state: st, notes: base.notes.concat(pl.notes).map(({ at: _at, ...n }) => n), count: picks.length, carried, items, menuItem };
 }

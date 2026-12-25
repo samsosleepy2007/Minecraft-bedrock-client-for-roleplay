@@ -27,27 +27,28 @@ export function mergePlayers(players) {
     for (const k of ['materials', 'textures', 'geometry', 'animations']) for (const [name, v] of Object.entries(x[k] || {})) {
       if (d[k][name] === v || V[k][name] === v) continue;
       if (d[k][name] === undefined || (V[k][name] !== undefined && d[k][name] === V[k][name])) d[k][name] = v;
-      else notes.push({ from: p.from, code: 'clash', detail: `${k}: ${name}` });
+      else notes.push({ from: p.from, code: 'clash', detail: `${k}: ${name}`, at: p.at?.([k, name], v) });
     }
     for (const k of ['initialize', 'pre_animation']) {
       const have = new Set(d.scripts[k].map(tidy)), names = new Set(d.scripts[k].map(sets).filter(Boolean)), own = new Set(V.scripts[k].map(tidy));
       const add = [].concat(x.scripts?.[k] || []).filter((l) => !have.has(tidy(l)) && !own.has(tidy(l)));
-      if (add.some((l) => /[{}]/.test(l))) { if (add.join('').split('{').length !== add.join('').split('}').length) { notes.push({ from: p.from, code: 'script_block' }); continue; } d.scripts[k].push(...add); continue; }
+      if (add.some((l) => /[{}]/.test(l))) { if (add.join('').split('{').length !== add.join('').split('}').length) { notes.push({ from: p.from, code: 'script_block', at: p.at?.(['scripts', k], add.join(' ')) }); continue; } d.scripts[k].push(...add); continue; }
       for (const l of add) { const n = sets(l); if (n && names.has(n) && k === 'initialize') continue; d.scripts[k].push(l); }
     }
     const an = new Set(entries(d.scripts.animate).map(([k]) => k));
     for (const [k, c] of entries(x.scripts?.animate)) if (!an.has(k) && !entries(V.scripts.animate).some(([v]) => v === k)) d.scripts.animate.push(c === '1' ? k : { [k]: c });
     const rl = new Map(entries(d.render_controllers));
     for (const [k, c] of entries(x.render_controllers)) if (!rl.has(k)) d.render_controllers.push({ [k]: c });
-    if (V.render_controllers.some((r) => !entries(x.render_controllers).some(([k]) => k in r))) notes.push({ from: p.from, code: 'draws_player' });
-    notes.push({ from: p.from, code: 'second_player' });
+    if (V.render_controllers.some((r) => !entries(x.render_controllers).some(([k]) => k in r))) notes.push({ from: p.from, code: 'draws_player', at: p.at?.(['render_controllers'], entries(x.render_controllers).map(([k]) => k).join(', ')) });
+    notes.push({ from: p.from, code: 'second_player', at: p.at?.([]) });
   }
-  if (players.length && !entries(d.render_controllers).some(([k]) => k === TP)) notes.push({ from: players[0].from, code: 'draws_player' });
-  return { entity: base, rcs, notes };
+  if (players.length && !entries(d.render_controllers).some(([k]) => k === TP)) notes.push({ from: players[0].from, code: 'draws_player', at: players[0].at?.(['render_controllers'], entries(d.render_controllers).map(([k]) => k).join(', ')) });
+  return { entity: base, rcs, notes, players };
 }
 
 export function playerFiles(base, units, token) {
   const E = base.entity, d = descOf(E), S = d.scripts, files = new Map(), extra = {}, notes = [];
+  const drawer = (id) => { const l = base.players || [], p = l.find((x) => entries(descOf(x.entity).render_controllers).some(([k]) => k === id)) || l[0]; return p?.at?.(['render_controllers'], id); };
   const is = (u) => `v.${token}_show${u.n} == 1`, any = (l) => '(' + l.map(is).join(' || ') + ')', arm = `v.${token}_arm`;
   S.initialize.push(...units.map((u) => `v.${token}_show${u.n} = 0;`), `${arm} = 0;`);
   for (const u of units) {
@@ -64,7 +65,7 @@ export function playerFiles(base, units, token) {
   const heads = units.filter((u) => u.hide === 'head'), all = units.filter((u) => u.hide === 'all');
   const alone = all.filter((u) => u.fp?.arms.rightArm && u.fp.arms.leftArm), list = entries(d.render_controllers), withFp = list.some(([k]) => k === FP);
   const owners = withFp ? alone.concat(units.filter((u) => u.fp && !alone.includes(u))) : [];
-  if (!withFp && units.some((u) => u.fp)) notes.push({ code: 'no_first_person' });
+  if (!withFp && units.some((u) => u.fp)) notes.push({ code: 'no_first_person', at: drawer(FP) });
   if (owners.length) S.pre_animation.push(`${arm} = ${owners.reduceRight((e, u, i) => `(${is(u)} ? ${i + 1} : ${e})`, '0')};`);
 
   if (!multiline(E)) for (const k of ['initialize', 'pre_animation']) S[k] = whole(S[k]);
@@ -82,7 +83,7 @@ export function playerFiles(base, units, token) {
     const def = defOf(id), text = JSON.stringify(def || '');
     const skin = id === TP || (def && /geometry\.default/i.test(text) && /texture\.default/i.test(text) && !/^\s*(v|variable)\.is_first_person/.test(cond));
     if (!skin || !(heads.length || all.length)) { out.push({ [id]: cond }); continue; }
-    if (!def) { out.push({ [id]: cond }); notes.push({ code: 'skin_stays', detail: id }); continue; }
+    if (!def) { out.push({ [id]: cond }); notes.push({ code: 'skin_stays', detail: id, at: drawer(id) }); continue; }
     const c = cond === '1' ? '1' : `(${cond})`, n = k++;
     const not = (l) => (l.length ? ` && !${any(l)}` : '');
     out.push({ [id]: c + not(heads.concat(all)) });

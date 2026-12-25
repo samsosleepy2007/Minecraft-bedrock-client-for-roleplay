@@ -285,6 +285,7 @@ async function buildArmor(zip, a, s, usedPaths, rcBySlug, shared) {
   const base = firstName ? a.controllerDefs?.[firstName] : null;
   if (firstName && !base && firstName !== 'controller.render.armor' && firstName !== 'controller.render.default') {
     info.warnings.push(`render controller ${firstName} not in pack; generated a default one`);
+    info.trouble = [['w', 'l_no_rc', firstName, { file: a.from || a.attachablePath, path: 'minecraft:attachable › description › render_controllers › 0', text: firstName }]];
   }
   let glowSwitch = null;
   if (flatIdx.size) {

@@ -249,6 +249,12 @@ code { font-size: 12px; }
 .logs li { display: flex; gap: 10px; padding: 2px 0; color: #fafafa; }
 .logs li.w { color: #facc15; } .logs li.e { color: #f87171; }
 .logs time { flex: none; color: #8b8b94; }
-.logs span { min-width: 0; overflow-wrap: anywhere; }
+.logs li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.logs dl { margin: 4px 0 8px; padding: 6px 10px; border-left: 2px solid currentColor; background: rgba(255, 255, 255, .04); }
+.logs dl div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; }
+.logs dt { color: #a1a1aa; } .logs dd { margin: 0; min-width: 0; color: #e4e4e7; white-space: pre-wrap; }
+.logs .fix dd { color: #86efac; }
+.logs .icon { flex: none; width: 44px; height: 44px; color: #a1a1aa; }
+@media (max-width: 600px) { .logs li { flex-wrap: wrap; gap: 0 8px; } .logs li > div { flex-basis: 60%; } .logs li.w > div, .logs li.e > div { order: 1; flex-basis: 100%; } .logs li .icon { margin-left: auto; } .logs li.w, .logs li.e { align-items: center; } }
 .debug .pfoot { flex-direction: row; }
 .debug .pfoot .btn { flex: 1; }
