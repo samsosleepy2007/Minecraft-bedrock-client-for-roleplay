@@ -44,7 +44,7 @@ export function audit(files, token, known = {}) {
     for (const [k, id] of mine(d.geometry)) if (!all.geo.has(id)) bad.push(`${p}: geometry ${k}`);
     for (const [k, ref] of mine(d.textures)) if (!file(ref) && !/^textures\/misc/.test(ref)) bad.push(`${p}: texture ${ref}`);
     for (const [k, id] of mine(d.animations)) if (!all.anim.has(id) && !all.ac.has(id)) bad.push(`${p}: animation ${k}`);
-    for (const e of d.scripts.animate) for (const k of typeof e === 'string' ? [e] : Object.keys(e)) if (!d.animations[k]) bad.push(`${p}: animate ${k}`);
+    for (const e of d.scripts?.animate || []) for (const k of typeof e === 'string' ? [e] : Object.keys(e)) if (!d.animations[k]) bad.push(`${p}: animate ${k}`);
     const bones = new Set(Object.values(d.geometry).flatMap((id) => all.geo.get(id)?.bones.map((b) => b.name) || []));
     for (const id of Object.values(d.animations)) {
       for (const b of Object.keys(all.anim.get(id)?.bones || {})) if (!bones.has(b)) bad.push(`${id}: bone ${b}`);
@@ -139,6 +139,23 @@ describe('the pack', () => {
       expect(b.notes).toEqual([]);
     }
   });
+  it('a broken formula stops only its own animation: each one has a file of its own', async () => {
+    const files = coatFiles();
+    files['RP/animations/a.json'].animations['animation.t.smile'].bones.head.position['1.0'] = [0, 'math.sin(q.anim_time) * +0.09', 0];
+    const b = await build([pick((await read(files)).outfits[0])]);
+    expect(audit(b.files, b.t)).toEqual([]);
+    for (const key of ['animations', 'animation_controllers', 'render_controllers']) {
+      const own = Object.entries(b.files).filter(([p]) => p.startsWith(`${b.t}_RP/${key}/${b.t}/1`));
+      expect(own.length).toBeGreaterThan(0);
+      for (const [, d] of own) expect(Object.keys(JSON.parse(d)[key])).toHaveLength(1);
+    }
+  });
+  it('nothing empty is written into an armor item: the game reports it as a fault', async () => {
+    const b = await build([pick((await read(hairFiles())).outfits[0])]);
+    const list = Object.entries(b.files).filter(([p]) => /attachables\//.test(p));
+    expect(list).toHaveLength(4);
+    for (const [, d] of list) expect(d).not.toMatch(/\[\s*\]|"scripts": \{\s*\}/);
+  });
   it('keeps the outfit as it was made, without commands, effects or vanilla poses', async () => {
     const b = await build([pick((await read(coatFiles())).outfits[0])]), p = `${b.t}_1_`, d = J(b.files, /player\.entity\.json$/)['minecraft:client_entity'].description;
     const text = Object.entries(b.files).filter(([k]) => /_RP\/(?!attachables).*\.json$/.test(k)).map(([, v]) => v).join('\n');
@@ -149,13 +166,13 @@ describe('the pack', () => {
     expect(d.scripts.initialize).toContain(`v.${p}never_set = 0;`);
     expect(d.scripts.initialize).toContain(`v.${p}word = 'v.keep';`);
     expect(d.scripts.animate.at(-1)).toEqual({ [p + 'mood']: `v.${b.t}_show1 == 1 && (!v.is_first_person && 1)` });
-    const a = J(b.files, /_RP\/animations\/\w+\/1\.json$/).animations, spring = a[d.animations[p + 'spring']];
+    const all = (re, key) => Object.assign({}, ...Object.entries(b.files).filter(([k]) => re.test(k)).map(([, v]) => JSON.parse(v)[key])), a = all(/_RP\/animations\/\w+\/1\//, 'animations'), spring = a[d.animations[p + 'spring']];
     expect(Object.keys(spring.bones)).toEqual([p + 'hair', p + 'rightarm']);
     expect(spring.timeline).toEqual({ '0.0': [`v.${p}count = 2;`] });
     const st = Object.values(J(b.files, /animation_controllers/).animation_controllers)[0].states;
     expect(st.happy.variables).toHaveProperty(p + 'curve');
     expect(st.happy.animations).toEqual([p + 'smile', { [p + 'spring']: `v.${p}curve` }]);
-    const rc = J(b.files, /_RP\/render_controllers\/\w+\/1\.json$/).render_controllers, r0 = rc[`controller.render.${b.t}.o1_0`];
+    const rc = all(/_RP\/render_controllers\/\w+\/1\//, 'render_controllers'), r0 = rc[`controller.render.${b.t}.o1_0`];
     expect(r0.geometry).toBe(`q.is_sneaking ? Geometry.${p}back : Geometry.${p}default`);
     expect(r0.materials[0]['*']).toBe(`0 ? Material.${p}default : Material.${p}default`);
     expect(Object.keys(r0.part_visibility[2])).toEqual([p + 'hair']);
@@ -204,9 +221,9 @@ describe('the pack', () => {
     expect(b.files[`${t}_RP/README.txt`]).toMatch(/- Coat \[All rights reserved — SamSoSleepy\] → licenses\/1\//);
     expect(b.files[`${t}_RP/README.txt`]).not.toMatch(/- Hair/);
     const topped = Object.keys(b.files).filter((p) => /\.json$/.test(p) && b.files[p].startsWith('/*\n' + HEAD));
-    expect(topped).toContain(`${t}_RP/animations/${t}/2.json`);
+    expect(topped).toContain(`${t}_RP/animations/${t}/2/0.json`);
     expect(topped.filter((p) => /\/items\/|\/attachables\//.test(p)).length).toBe(8);
-    expect(topped.filter((p) => /render_controllers|player\.entity|arms\.geo|manifest|\/set\.json|\/1\.json|\/1\//.test(p))).toEqual([]);
+    expect(topped.filter((p) => /render_controllers|player\.entity|arms\.geo|manifest|\/set\.json|\/1\//.test(p))).toEqual([]);
     expect(JSON.stringify(b.files)).not.toMatch(/SECRET/);
     expect(audit(Object.fromEntries(Object.entries(b.files).map(([p, d]) => [p, /\.json$/.test(p) ? d.replace(/^\/\*[\s\S]*?\*\/\n/, '') : d])), t)).toEqual([]);
   });

@@ -46,12 +46,11 @@ export function convertOutfit(o, { token, n, hide }) {
   const animations = {}, ids = new Map();
   const newId = (id, kind) => { if (!ids.has(id)) ids.set(id, `${kind}.${token}.o${n}.${ids.size}`); return ids.get(id); };
   for (const [k, id] of Object.entries(desc.animations)) animations[P + k] = o.anims[id] ? newId(id, 'animation') : newId(id, 'controller.animation');
-  const byFmt = (src, key, folder, fix) => {
-    const m = new Map();
-    for (const [id, { fmt, v }] of Object.entries(src)) { if (!ids.has(id)) continue; if (!m.has(fmt)) m.set(fmt, {}); m.get(fmt)[ids.get(id)] = fix(v); }
-    [...m].forEach(([fmt, list], i) => files.set(`${folder}/${dir}${i ? '_' + i : ''}.json`, toJson({ format_version: fmt, [key]: list })));
+  const eachOwn = (src, key, folder, fix) => {
+    let i = 0;
+    for (const [id, { fmt, v }] of Object.entries(src)) if (ids.has(id)) files.set(`${folder}/${dir}/${i++}.json`, toJson({ format_version: fmt, [key]: { [ids.get(id)]: fix(v) } }));
   };
-  byFmt(o.anims, 'animations', 'animations', (v) => {
+  eachOwn(o.anims, 'animations', 'animations', (v) => {
     const { particle_effects: _p, sound_effects: _s, timeline, bones, ...a } = v;
     const out = mapStrings(a, R);
     if (timeline) {
@@ -67,7 +66,7 @@ export function convertOutfit(o, { token, n, hide }) {
     const l = Object.entries(e || {}).filter(([k]) => animations[P + k]).map(([k, c]) => [P + k, typeof c === 'string' ? R(c) : c]);
     return l.length ? Object.fromEntries(l) : null;
   }).filter(Boolean);
-  byFmt(o.acs, 'animation_controllers', 'animation_controllers', (v) => {
+  eachOwn(o.acs, 'animation_controllers', 'animation_controllers', (v) => {
     const c = { ...v, states: {} };
     if (c.initial_state == null && !v.states?.default) c.initial_state = Object.keys(v.states || {})[0];
     for (const [sn, s0] of Object.entries(v.states || {})) {
@@ -88,7 +87,7 @@ export function convertOutfit(o, { token, n, hide }) {
   const pattern = (k) => (k === '*' || k.startsWith('*') ? k : boneNames.get(k.toLowerCase()) || P + k);
   const byBone = (l) => [].concat(l || []).map((e) => (isObj(e) ? Object.fromEntries(Object.entries(e).map(([k, x]) => [pattern(k), mapStrings(x, refs)])) : e));
   const plain = { geometry: 'Geometry.' + first.Geometry, materials: [{ '*': 'Material.' + first.Material }], textures: ['Texture.' + first.Texture] };
-  const rcList = [], rcOut = {}, rcDefs = {};
+  const rcList = [], rcDefs = {};
   for (const r of desc.render_controllers) for (const [id, cond] of typeof r === 'string' ? [[r, null]] : Object.entries(r || {})) {
     const nid = `controller.render.${token}.o${n}_${rcList.length}`, src = o.rcs[id];
     let def = plain;
@@ -100,11 +99,10 @@ export function convertOutfit(o, { token, n, hide }) {
       if (!def.textures) def.textures = plain.textures;
     }
     const fmt = src?.fmt || '1.8.0';
-    (rcOut[fmt] = rcOut[fmt] || {})[nid] = def;
+    files.set(`render_controllers/${dir}/${rcList.length}.json`, toJson({ format_version: fmt, render_controllers: { [nid]: def } }));
     rcDefs[nid] = def;
     rcList.push([nid, typeof cond === 'string' && !/^\s*1(\.0)?\s*$/.test(cond) ? R(cond) : null]);
   }
-  Object.entries(rcOut).forEach(([fmt, list], i) => files.set(`render_controllers/${dir}${i ? '_' + i : ''}.json`, toJson({ format_version: fmt, render_controllers: list })));
 
   const arms = armBones(hung[mainKey], o.image);
   let fp = null;
@@ -130,13 +128,14 @@ export function armorAttachable(u, id, slot) {
   const d = {
     identifier: id, item: { [id]: "query.owner_identifier == 'minecraft:player'" },
     materials: u.materials, textures: u.textures, geometry: u.geometry, animations: u.animations,
-    scripts: {
+    scripts: Object.fromEntries(Object.entries({
       ...(u.parentSetup ? { parent_setup: u.parentSetup.replace(/variable\.(helmet|chest|leg|boot)_layer_visible/g, 'variable.' + LAYER[slot]) } : {}),
       initialize: whole(u.init), pre_animation: (usesFp ? ['v.is_first_person = c.is_first_person;'] : []).concat(whole(u.pre)),
       animate: u.animate.map(([k, c]) => (c ? cond([k, c]) : k)),
-    },
+    }).filter(([, x]) => x.length)),
     render_controllers: u.rcs.map(([k, c]) => (c ? cond([k, c]) : k)),
   };
+  if (!Object.keys(d.scripts).length) delete d.scripts;
   return { format_version: '1.10.0', 'minecraft:attachable': { description: d } };
 }
 
