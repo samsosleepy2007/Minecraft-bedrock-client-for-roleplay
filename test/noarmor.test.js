@@ -113,10 +113,11 @@ describe('reading add-ons', () => {
   it('a resource pack on its own, long hair is still a head', async () => {
     const [o] = (await read(hairFiles())).outfits;
     expect([o.kind, o.hide, o.slots]).toEqual(['head', 'head', []]);
+    const f = hairFiles(), g = f['models/hair.json']['minecraft:geometry'][0], [h, l] = g.bones;
+    Object.assign(h, { name: 'xx_1', parent: 'body' }); Object.assign(l, { name: 'xx_2', parent: 'xx_1' }); g.bones.unshift({ name: 'body', pivot: [0, 24, 0] });
+    expect((await read(f)).outfits[0].kind).toBe('head'); // names that say nothing
   });
   it('closed files stay closed', async () => {
-    expect((await read({ ...coatFiles(), 'BP/LICENSE.txt': 'x — Addon by SamSoSleepy\nCopyright (c) 2026 SamSoSleepy. All rights reserved.' })).refused).toBe('owner');
-    expect((await read({ ...coatFiles(), 'RP/sleepy_project.json': '{}' })).refused).toBe('owner');
     const enc = new Uint8Array(64); enc.set([0, 0, 0, 0, 0xfc, 0xb9, 0xcf, 0x9b]);
     expect((await read({ ...coatFiles(), 'RP/contents.json': enc })).refused).toBe('locked');
     expect((await readAddon('x.zip', new Uint8Array([1, 2, 3]))).refused).toBe('bad_zip');
@@ -194,6 +195,24 @@ describe('the pack', () => {
     expect(JSON.stringify(b.files)).not.toMatch(/All rights reserved|SamSoSleepy\. /);
     const again = await readAddon('mine.mcaddon', b.bytes);
     expect([again.refused, again.outfits.length, !!again.player, again.notes.map((x) => x.code)]).toEqual([null, 0, true, expect.arrayContaining(['own_pack'])]);
+  });
+  it('an item keeps the license it came with, the others are not touched by it', async () => {
+    const LIC = 'Coat — Addon by SamSoSleepy\nCopyright (c) 2026 SamSoSleepy. All rights reserved.\nสงวนลิขสิทธิ์ทั้งหมด · 5,000 บาท\n', HEAD = 'NOTICE: proprietary work of SamSoSleepy. All rights reserved.';
+    const sealed = (o) => `/*\n${HEAD}\n*/\n` + JSON.stringify(o).replace(/"(?:[^"\\]|\\.)*"/g, (q) => '"' + [...JSON.parse(q)].map((c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')).join('') + '"');
+    const f = Object.fromEntries(Object.entries(coatFiles()).map(([p, d]) => [p, /\.json$/.test(p) && typeof d === 'object' ? sealed(d) : d]));
+    const r = await read({ ...f, 'BP/LICENSE.txt': LIC, 'RP/LICENSE.txt': LIC, 'RP/sleepy_project.json': '{"format":"locked","data":"SECRET"}' }, 'coat.mcaddon');
+    expect([r.refused, r.outfits.length, r.outfits[0].license.closed, r.notes.map((n) => n.code)]).toEqual([null, 1, true, ['license_closed', 'script']]);
+    const hair = (await read(hairFiles())).outfits[0], b = await build([pick(hair, { name: 'Hair' }), pick(r.outfits[0], { name: 'Coat' })]), t = b.t;
+    for (const side of ['BP', 'RP']) expect(b.files[`${t}_${side}/licenses/1/LICENSE.txt`]).toBe(LIC);
+    for (const d of ['models/entity', 'textures']) { expect(b.files[`${t}_RP/${d}/${t}/2/LICENSE.txt`]).toBe(LIC); expect(b.files[`${t}_RP/${d}/${t}/1/LICENSE.txt`]).toBeUndefined(); }
+    expect(b.files[`${t}_RP/README.txt`]).toMatch(/- Coat \[All rights reserved — SamSoSleepy\] → licenses\/1\//);
+    expect(b.files[`${t}_RP/README.txt`]).not.toMatch(/- Hair/);
+    const topped = Object.keys(b.files).filter((p) => /\.json$/.test(p) && b.files[p].startsWith('/*\n' + HEAD));
+    expect(topped).toContain(`${t}_RP/animations/${t}/2.json`);
+    expect(topped.filter((p) => /\/items\/|\/attachables\//.test(p)).length).toBe(8);
+    expect(topped.filter((p) => /render_controllers|player\.entity|arms\.geo|manifest|\/set\.json|\/1\.json|\/1\//.test(p))).toEqual([]);
+    expect(JSON.stringify(b.files)).not.toMatch(/SECRET/);
+    expect(audit(Object.fromEntries(Object.entries(b.files).map(([p, d]) => [p, /\.json$/.test(p) ? d.replace(/^\/\*[\s\S]*?\*\/\n/, '') : d])), t)).toEqual([]);
   });
   it('built again: same ids, next version', async () => {
     const o = (await read(coatFiles())).outfits[0], a = await build([pick(o)]), b = await build([pick(o)], [], { state: a.state });

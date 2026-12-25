@@ -205,7 +205,7 @@ code { font-size: 12px; }
 .fit:not(.on) .fitpic img { opacity: .4; }
 .fitname { font-size: 14px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; padding-right: 30px; }
 .fittags { display: flex; flex-wrap: wrap; gap: 4px; }
-.fittags i { font-style: normal; font-size: 12px; color: var(--fg3); background: var(--line); border-radius: 6px; padding: 1px 7px; } .fittags i.maybe { color: var(--warn); }
+.fittags i { font-style: normal; font-size: 12px; color: var(--fg3); background: var(--line); border-radius: 6px; padding: 1px 7px; } .fittags i.maybe { color: var(--warn); } .fittags i.lic { color: var(--fg); background: none; box-shadow: inset 0 0 0 1px #52525b; }
 .fitmore { position: absolute; right: 0; top: 142px; width: 44px; height: 44px; border: 0; background: none; color: var(--fg3); display: flex; align-items: center; justify-content: center; }
 .fitmore .chev { transition: transform .45s var(--spring); } .fitmore.rot .chev { transform: rotate(180deg); }
 .fitset { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); padding: 4px 12px 14px; animation: pop .4s var(--spring); }

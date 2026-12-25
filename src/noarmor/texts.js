@@ -27,7 +27,7 @@ export const GAME_TEXT = {
 export const fill = (s, ...a) => s.replace(/\{(\d)\}/g, (_, i) => a[i]);
 
 /** README.txt in both packs. The pack is made from other people's work, so it claims nothing. */
-export const noticeText = (list) => `[ภาษาไทย]
+export const noticeText = (list, licenses = []) => `[ภาษาไทย]
 แพ็กนี้แปลงมาจากแอดออนที่ผู้ใช้เลือกเอง ด้วยเว็บ SleepyArmor Lite
 - โมเดล รูป และอนิเมชันเป็นของผู้สร้างเดิม เว็บนี้ไม่ได้เป็นเจ้าของ
 - ก่อนแจกหรือนำขึ้นเซิร์ฟเวอร์ ต้องได้รับอนุญาตจากเจ้าของเดิม
@@ -41,6 +41,16 @@ This pack was converted by its user from add-ons they chose, with SleepyArmor Li
 
 จาก / From:
 ${list.map((x) => '- ' + x).join('\n')}
+${licenses.length ? `
+----------------------------------------------------------------
+ไอเทมที่มี licence เดิมติดมา · Items that keep their own license
+----------------------------------------------------------------
+Licence เดิมยังมีผลเต็มกับไอเทมนั้น ห้ามลบไฟล์ licence ออก
+ไอเทมที่เขียนว่า [All rights reserved] ใช้เล่นได้ แต่ห้ามแก้ไข แจก ขาย หรือหยิบบางส่วนไปใช้
+The original license still fully applies to the item. Do not remove its license files.
+Items marked [All rights reserved] may be played with, not edited, shared, sold or reused.
 
+${licenses.map((x) => `- ${x.what}${x.closed ? ' [All rights reserved — SamSoSleepy]' : ''} → ${x.dir}`).join('\n')}
+` : ''}
 https://github.com/samsosleepy2007/Minecraft-bedrock-client-for-roleplay
 `;

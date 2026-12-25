@@ -136,6 +136,8 @@ export function coveredLimbs(geo, img) {
 
 /** 'head' = seen on the head only (long hair included), else 'outfit'. */
 export function kindOf(geo, img) {
+  // names may say nothing (protected packs): a box where the head is makes that bone, and what hangs on it, a head
+  const headBox = (c) => c.origin?.[1] >= 23 && c.origin[1] <= 25 && c.size?.every((n) => n >= 7 && n <= 9.5);
   const by = new Map(geo.bones.map((b) => [b.name.toLowerCase(), b]));
   let high = 0, low = 0;
   for (const b of geo.bones) {
@@ -144,7 +146,7 @@ export function kindOf(geo, img) {
     let limb = null, headName = false;
     for (let x = b, i = 0; x && !limb && i < 200; i++) {
       limb = followed(x.name);
-      if (!limb && /head|hair|face|หัว|ผม/i.test(x.name)) headName = true;
+      if (!limb && (/head|hair|face|หัว|ผม/i.test(x.name) || (x.cubes || []).some(headBox))) headName = true;
       x = x.parent && by.get(String(x.parent).toLowerCase());
     }
     if (/Arm|Leg|Item/.test(limb || '')) return 'outfit';

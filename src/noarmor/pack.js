@@ -40,7 +40,15 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
   const cats = ['head', 'outfit'].filter((k) => picks.some((p) => p.kind === k)), withCats = cats.length > 1;
 
   const units = [], list = [], itemTex = { [`${token}_menu`]: { textures: `textures/${token}/menu` } }, icons = new Map();
-  const used = new Set();
+  const used = new Set(), closed = [], kept = new Map(); // license text → number of its folder
+  // every item keeps the license it came with: on top of its files, next to them, and in licenses/
+  const keep = (lic, what, dirs = []) => {
+    if (!lic?.files.length) return;
+    const key = lic.files.map((x) => x.text).join('\0');
+    if (!kept.has(key)) { kept.set(key, kept.size + 1); for (const d of [BP, RP]) for (const [i, x] of lic.files.entries()) put(`${d}licenses/${kept.get(key)}/${i ? i + '_' : ''}${x.file}`, x.text); }
+    for (const d of dirs) put(d + 'LICENSE.txt', lic.files[0].text);
+    closed.push({ what, dir: `licenses/${kept.get(key)}/`, closed: lic.closed });
+  };
   for (const [i, p] of picks.entries()) {
     onProgress((i / picks.length) * 0.7, p.name);
     const o = p.outfit, u = convertOutfit(o, { token, n: i + 1, hide: p.hide });
@@ -48,17 +56,21 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
     for (let k = 2; used.has(id); k++) id = `${o.id}_${k}`;
     used.add(id);
     units.push(u);
-    for (const [path, d] of u.files) put(RP + path, d);
+    const top = o.license?.header ? `/*\n${o.license.header}\n*/\n` : '';
+    // render controllers and arms stay bare: with a comment on them the game drew no arm in first person
+    for (const [path, d] of u.files) put(RP + path, typeof d === 'string' && /^(models|animations|animation_controllers)\/.*\.json$/.test(path) && !/arms\.geo\.json$/.test(path) ? top + d : d);
+    keep(o.license, p.name, [`${RP}models/entity/${token}/${i + 1}/`, `${RP}textures/${token}/${i + 1}/`]);
     let icon = `${token}_menu`;
     if (o.icon) { icon = `${token}_${id}`; itemTex[icon] = { textures: `textures/${token}/icon_${id}` }; icons.set(`textures/${token}/icon_${id}.png`, o.icon); }
     const slots = {};
     for (const s of SLOTS) {
       const iid = (slots[s] = `${token}:${id}_${s}`);
-      put(`${BP}items/${id}_${s}.json`, toJson({ format_version: '1.21.10', 'minecraft:item': { description: { identifier: iid, menu_category: { category: 'none' } }, components: { 'minecraft:icon': icon, 'minecraft:max_stack_size': 1, 'minecraft:display_name': { value: p.name }, 'minecraft:wearable': { slot: 'slot.armor.' + s, protection: 0 } } } }));
-      put(`${RP}attachables/${id}_${s}.json`, toJson(armorAttachable(u, iid, s)));
+      put(`${BP}items/${id}_${s}.json`, top + toJson({ format_version: '1.21.10', 'minecraft:item': { description: { identifier: iid, menu_category: { category: 'none' } }, components: { 'minecraft:icon': icon, 'minecraft:max_stack_size': 1, 'minecraft:display_name': { value: p.name }, 'minecraft:wearable': { slot: 'slot.armor.' + s, protection: 0 } } } }));
+      put(`${RP}attachables/${id}_${s}.json`, top + toJson(armorAttachable(u, iid, s)));
     }
     list.push({ n: u.n, id, name: p.name, icon: itemTex[icon].textures, cat: withCats ? cats.indexOf(p.kind) : 0, places: placesOf(o, p.kind), slots });
   }
+  for (const p of players) keep(p.license, p.from + ' (player.entity.json)');
   onProgress(0.75, 'player.entity.json');
   const base = mergePlayers(players), pl = playerFiles(base, units, token);
   for (const [path, d] of pl.files) put(RP + path, d);
@@ -71,7 +83,7 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
   for (const [p, d] of icons) put(RP + p, d);
 
   const v = [1, 0, st.version], header = (id) => ({ name, description: fill(text.desc, picks.length), uuid: id, version: v, min_engine_version: [1, 21, 10] });
-  const from = [...new Set(picks.map((p) => p.outfit.from).concat(players.map((p) => p.from)))], notice = noticeText(from), icon = hangerIcon(128);
+  const from = [...new Set(picks.map((p) => p.outfit.from).concat(players.map((p) => p.from)))], notice = noticeText(from, closed), icon = hangerIcon(128);
   put(`${BP}manifest.json`, toJson({ format_version: 2, header: header(st.bp), modules: [{ type: 'data', uuid: st.data, version: v }, { type: 'script', language: 'javascript', uuid: st.script, version: v, entry: 'scripts/main.js' }], dependencies: [{ uuid: st.rp, version: v }, { module_name: '@minecraft/server', version: '1.10.0' }, { module_name: '@minecraft/server-ui', version: '1.2.0' }] }));
   put(`${RP}manifest.json`, toJson({ format_version: 2, header: header(st.rp), modules: [{ type: 'resources', uuid: st.res, version: v }], dependencies: [{ uuid: st.bp, version: v }] }));
   for (const d of [BP, RP]) { put(d + 'README.txt', notice); put(d + 'pack_icon.png', icon); }

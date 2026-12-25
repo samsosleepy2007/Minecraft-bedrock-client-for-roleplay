@@ -20,17 +20,28 @@ const hash = (s) => {
   return a.toString(36) + b.toString(36);
 };
 
-/** Why a file must stay closed: encrypted by the store, or its creator sells it under a closed license. */
-function lockedReason(files) {
+/** Encrypted by the store: stays closed. */
+const encrypted = (files) => [...files].some(([p, b]) => /(^|\/)contents\.json$/i.test(p) && b.length > 8 && b[4] === 0xfc && b[5] === 0xb9 && b[6] === 0xcf && b[7] === 0x9b);
+const PROJECT = /(^|\/)sleepy_project\.json$/i; // the maker's own (locked) project: never read, never copied
+
+/**
+ * The license an add-on came with, word for word: its license files and the notice written on top of its files.
+ * It goes with every item taken from that add-on. closed = SamSoSleepy's "all rights reserved" license.
+ */
+function licenseOf(files) {
+  const list = [], add = (file, text) => { if (text.trim() && !list.some((x) => x.text === text)) list.push({ file, text }); };
+  let header = '';
   for (const [p, b] of files) {
-    if (/(^|\/)contents\.json$/i.test(p) && b.length > 8 && b[4] === 0xfc && b[5] === 0xb9 && b[6] === 0xcf && b[7] === 0x9b) return 'locked';
-    if (/(^|\/)sleepy_project\.json$/i.test(p)) return 'owner';
-    if (/licen[cs]e/i.test(p) && b.length < 200000) {
-      const t = dec.decode(b);
-      if (/SamSoSleepy/i.test(t) && /all rights reserved|สงวนลิขสิทธิ์/i.test(t)) return 'owner';
+    const base = p.split('/').pop();
+    if (/licen[cs]e|copyright/i.test(base) && !/\.(png|tga|jpe?g|js|json|lang)$/i.test(base) && b.length < 200000 && !b.includes(0)) add(base, dec.decode(b));
+    else if (!header && /\.(json|js)$/i.test(base) && !PROJECT.test(p)) {
+      const m = /^\uFEFF?\s*\/\*([\s\S]*?)\*\//.exec(dec.decode(b.subarray(0, 20000)));
+      if (m && /licen[cs]e|copyright|rights reserved|ลิขสิทธิ์/i.test(m[1])) header = m[1].trim();
     }
   }
-  return null;
+  if (!list.length && header) add('NOTICE.txt', header + '\n');
+  const closed = [header, ...list.map((x) => x.text)].some((t) => /SamSoSleepy/i.test(t) && /all rights reserved|สงวนลิขสิทธิ์/i.test(t));
+  return { files: list, header, closed };
 }
 
 /**
@@ -46,7 +57,10 @@ export async function readAddon(name, data) {
     res.refused = /encrypt/i.test(e?.message || '') ? 'locked' : 'bad_zip';
     return res;
   }
-  if ((res.refused = lockedReason(files))) return res;
+  if (encrypted(files)) { res.refused = 'locked'; return res; }
+  const license = licenseOf(files);
+  if (license.closed) note('license_closed');
+  else if (license.files.length) note('license_file', license.files.map((x) => x.file).join(', '));
 
   const lower = new Map([...files.keys()].map((p) => [p.toLowerCase(), p]));
   const roots = [], items = [], atts = new Map(), geos = new Map(), anims = new Map(), acs = new Map(), rcs = new Map(), itemTex = {}, lang = {}, sets = new Map();
@@ -57,9 +71,8 @@ export async function readAddon(name, data) {
       continue;
     }
     if (/(^|\/)scripts\/.*\.js$/i.test(p)) script = true;
-    if (/(^|\/)[^/]*(licen[cs]e|copyright)[^/]*$/i.test(p)) note('license_file', p.split('/').pop());
     if (/\.material$/i.test(p)) { try { customMaterials.push(...Object.keys(parseBedrockJson(dec.decode(bytes)).materials || {}).map((k) => k.split(':')[0])); } catch { /* unreadable: ignored by the game too */ } }
-    if (!/\.json$/i.test(p)) continue;
+    if (!/\.json$/i.test(p) || PROJECT.test(p)) continue;
     if (p.split('/').pop() === OWN_MARK) ownPack = true;
     let j;
     try { j = parseBedrockJson(dec.decode(bytes)); } catch { bad++; continue; }
@@ -67,7 +80,7 @@ export async function readAddon(name, data) {
     if (/(^|\/)manifest\.json$/i.test(p)) { if ((j.modules || []).some((m) => m?.type === 'resources')) roots.push(p.slice(0, -'manifest.json'.length)); continue; }
     if (j['minecraft:item']) items.push(j['minecraft:item']);
     const ce = j['minecraft:client_entity']?.description;
-    if (ce?.identifier === 'minecraft:player') res.player = { from: name, entity: j };
+    if (ce?.identifier === 'minecraft:player') res.player = { from: name, entity: j, license };
     const d = j['minecraft:attachable']?.description;
     if (d?.identifier) {
       if (!atts.has(d.identifier) || !/armor_stand/.test(JSON.stringify(d.item || ''))) atts.set(d.identifier, d);
@@ -137,6 +150,7 @@ export async function readAddon(name, data) {
     o.id = 'o' + hash(o.ids[0] + '|' + o.look).slice(0, 8);
     o.key = `${name}::${o.ids[0]}`;
     o.from = name;
+    o.license = license;
     const img = o.image;
     o.covers = coveredLimbs(o.main, img);
     o.hide = o.covers.length === 6 ? 'all' : o.covers.includes('head') ? 'head' : 'none';
