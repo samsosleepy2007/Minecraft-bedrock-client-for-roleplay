@@ -82,6 +82,14 @@ describe('the original packs come along', () => {
     expect(JSON.stringify(Object.values(f))).not.toContain('SECRET');
     expect(f[`${t}_BP/README.txt`]).toContain('[Original] Coat Skills BP');
   });
+  it('the player file is only in the converted pack, whatever it is called', async () => {
+    const files = addon(), sealed = JSON.stringify({ format_version: '1.10.0', 'minecraft:client_entity': { description: { identifier: 'minecraft:player', textures: { aura: 'textures/x/aura' } } } }).replace('minecraft:player', '\\u006dinecraft:player');
+    files['RP/entity/hero/custom.json'] = '/* mine */\n' + sealed;
+    files['RP/entity/pet.entity.json'] = { format_version: '1.10.0', 'minecraft:client_entity': { description: { identifier: 't:pet' } } };
+    const { files: f, t, r } = await make({ files });
+    expect(r.player).toBeTruthy();
+    expect(Object.keys(f).filter((p) => /_RP\/entity\//.test(p)).sort()).toEqual([`${t}_1_RP/entity/pet.entity.json`, `${t}_RP/entity/player.entity.json`]);
+  });
   it('the ids stay when the pack is built again', async () => {
     const a = await make(), b = await make({ state: a.state }), m = (x) => J(x.files[`${x.t}_1_BP/manifest.json`]);
     expect(m(b).header.uuid).toBe(m(a).header.uuid);

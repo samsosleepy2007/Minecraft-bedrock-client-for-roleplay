@@ -6,7 +6,8 @@ import { bridgeScript, expandCommand, linkedItems } from './bridge.js';
 
 const dec = new TextDecoder();
 const SERVER_MODULE = 'b26a4d4c-afdf-4690-88f8-931846312678';
-const DROP = /(^|\/)(sleepy_project\.json|sleepyarmor_outfits\.json|signatures\.json|contents\.json|manifest\.json|player\.entity\.json)$/i;
+const DROP = /(^|\/)(sleepy_project\.json|sleepyarmor_outfits\.json|signatures\.json|contents\.json|manifest\.json)$/i;
+const isPlayerFile = (p, b) => { if (!/^entity\/.*\.json$/i.test(p)) return false; try { return parseBedrockJson(dec.decode(b))['minecraft:client_entity']?.description?.identifier === 'minecraft:player'; } catch { return false; } };
 
 export function readSystem(files, lang = {}) {
   const packs = [];
@@ -66,7 +67,7 @@ export function carrySystem(system, suits, { token, n, ids, version, label }) {
     }
     out.push([dir + 'manifest.json', (k.note ? k.note + '\n' : '') + toJson(m)]);
     for (const [p, b] of k.files) {
-      if (DROP.test(p) && !(k.kind === 'BP' && /player\.entity\.json$/i.test(p))) continue;
+      if (DROP.test(p) || (k.kind === 'RP' && isPlayerFile(p, b))) continue;
       let d = b;
       if (k.kind === 'BP' && suits.length && /^functions\/.*\.mcfunction$/i.test(p)) {
         const text = dec.decode(b);
