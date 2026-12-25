@@ -25,7 +25,7 @@ export function hangerIcon(size) {
   return encodePng({ width: size, height: size, data });
 }
 
-export async function buildOutfitPack(picks, players, { packName, lang, state, onProgress = () => {} }) {
+export async function buildOutfitPack(picks, players, { packName, lang, state, oldMenu = true, onProgress = () => {} }) {
   const text = GAME_TEXT[lang] || GAME_TEXT.th, name = String(packName || '').trim() || text.title;
   const st = { token: state?.token || newToken(), bp: state?.bp || uuid(), rp: state?.rp || uuid(), data: state?.data || uuid(), res: state?.res || uuid(), script: state?.script || uuid(), version: (Number(state?.version) || 0) + 1 };
   const systems = new Map();
@@ -74,8 +74,9 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
   for (const [path, d] of pl.files) put(RP + path, d);
   if (pl.seeThrough) put(RP + pl.seeThrough, encodePng({ width: 64, height: 64, data: new Uint8ClampedArray(64 * 64 * 4) }));
 
-  put(`${BP}items/menu.json`, toJson({ format_version: '1.21.10', 'minecraft:item': { description: { identifier: menuItem, menu_category: { category: 'equipment' } }, components: { 'minecraft:icon': `${token}_menu`, 'minecraft:max_stack_size': 1, 'minecraft:display_name': { value: name } } } }));
-  put(`${BP}scripts/main.js`, menuScript(list, { token, menuItem, cats: withCats ? cats.map((k) => text[k]) : [], text: { ...text, title: name, desc: undefined, item: undefined, carried: undefined, onTop: undefined }, bridge: list.some((o) => o.old) }));
+  const ownMenu = !oldMenu || !picks.every((p, i) => list[i].old && p.outfit.system.menu);
+  put(`${BP}items/menu.json`, toJson({ format_version: '1.21.10', 'minecraft:item': { description: { identifier: menuItem, menu_category: { category: ownMenu ? 'equipment' : 'none' } }, components: { 'minecraft:icon': `${token}_menu`, 'minecraft:max_stack_size': 1, 'minecraft:display_name': { value: name } } } }));
+  put(`${BP}scripts/main.js`, menuScript(list, { token, menuItem, cats: withCats ? cats.map((k) => text[k]) : [], text: { ...text, title: name, desc: undefined, item: undefined, carried: undefined, onTop: undefined }, bridge: list.some((o) => o.old), give: ownMenu }));
   put(`${RP}textures/item_texture.json`, toJson({ resource_pack_name: token, texture_name: 'atlas.items', texture_data: itemTex }));
   put(`${RP}textures/${token}/menu.png`, hangerIcon(32));
   for (const [p, d] of icons) put(RP + p, d);
@@ -97,5 +98,5 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
   onProgress(1, '');
   const file = name.replace(/[\\/:*?"<>|\u0000-\u001f§]+/g, '_').trim().slice(0, 60) || 'outfits';
-  return { bytes, fileName: file + '.mcaddon', state: st, notes: base.notes.concat(pl.notes), count: picks.length, carried };
+  return { bytes, fileName: file + '.mcaddon', state: st, notes: base.notes.concat(pl.notes), count: picks.length, carried, ownMenu, menuItem };
 }

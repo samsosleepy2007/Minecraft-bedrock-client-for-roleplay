@@ -43,11 +43,11 @@ const addon = () => {
   f['RP/sounds/skill.ogg'] = 'sound';
   return f;
 };
-async function make({ system = true, state, more = [], files = addon() } = {}) {
+async function make({ system = true, state, more = [], files = addon(), oldMenu } = {}) {
   const r = await readAddon('coat.mcaddon', await zipOf(files));
   const picks = r.outfits.map((outfit) => ({ outfit, name: outfit.name, kind: outfit.kind, hide: outfit.hide, system }));
   for (const f of more) for (const outfit of (await readAddon('hair.mcpack', await zipOf(f))).outfits) picks.push({ outfit, name: 'Hair', kind: 'outfit', hide: 'none', system });
-  const b = await buildOutfitPack(picks, [], { packName: 'Test', lang: 'en', state }), out = {};
+  const b = await buildOutfitPack(picks, [], { packName: 'Test', lang: 'en', state, oldMenu }), out = {};
   for (const f of Object.values((await JSZip.loadAsync(b.bytes)).files)) if (!f.dir) out[f.name] = /\.(json|js|txt|mcfunction|lang)$/.test(f.name) ? await f.async('string') : await f.async('uint8array');
   return { ...b, r, files: out, t: b.state.token };
 }
@@ -62,6 +62,24 @@ describe('commands that look for armor', () => {
   it('putting it on and off by command', () => {
     expect(ex('execute as @a at @s run replaceitem entity @s[tag=a] slot.armor.head 0 destroy t:head 1 0')).toEqual(['execute as @a at @s run execute as @s[tag=a] run scriptevent x:wear o1']);
     expect(ex('replaceitem entity @a[hasitem={item=t:head}] slot.armor.head 0 air')).toEqual(['execute as @a[tag=!x_o1,hasitem={item=t:head}] run scriptevent x:off head', 'execute as @a[tag=x_o1] run scriptevent x:off head', 'replaceitem entity @a[tag=!x_o1,hasitem={item=t:head}] slot.armor.head 0 air', 'replaceitem entity @a[tag=x_o1] slot.armor.head 0 air']);
+  });
+});
+
+describe('one menu item in the game', () => {
+  const cat = (m) => J(m.files[`${m.t}_BP/items/menu.json`])['minecraft:item'].description.menu_category.category;
+  const bags = async (m) => { const g = game(m.files, { major: 1 }), p = g.newPlayer('Ann'); await g.spawn(p); return p.bag.map((i) => i.typeId).filter((x) => x === `${m.t}:menu`).length; };
+  it('an add-on that dresses from its own menu needs no second one', async () => {
+    const m = await make();
+    expect([m.r.system.menu, m.ownMenu, cat(m), await bags(m)]).toEqual([true, false, 'none', 0]);
+  });
+  it('ours stays when asked for, when the systems stay behind, or when one outfit has no menu', async () => {
+    for (const o of [{ oldMenu: false }, { system: false }, { more: [hairFiles()] }]) { const m = await make(o); expect([m.ownMenu, cat(m), await bags(m)]).toEqual([true, 'equipment', 1]); }
+  });
+  it('scripts that do not dress anyone, or show no menu, are not a menu', async () => {
+    const a = addon(), b = addon();
+    a['BP/scripts/main.js'] = SKILL.replace(/setEquipment/g, 'getEquipment');
+    b['BP/manifest.json'] = b['BP/manifest.json'].replace(/,\{"module_name":"@minecraft\/server-ui"[^}]*\}/, '');
+    for (const files of [a, b]) { const m = await make({ files }); expect([m.r.system.menu, m.ownMenu]).toEqual([false, true]); }
   });
 });
 

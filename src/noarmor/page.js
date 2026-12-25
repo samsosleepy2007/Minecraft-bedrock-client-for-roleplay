@@ -9,7 +9,7 @@ export const NA_STR = {
     ok: 'รวมได้', maybe: 'อาจเพี้ยน', no: 'รวมไม่ได้', checkEmpty: 'ใส่ไฟล์แล้วจะบอกตรงนี้ว่าอะไรรวมได้ อะไรมีปัญหา',
     packName: 'ชื่อแพ็ก', packDefault: 'ตู้เสื้อผ้า', build: 'แปลงชุด', building: 'กำลังแปลง…', needPick: 'เลือกชุดอย่างน้อย 1 ชุด', count: '{0} ชุดในแพ็กนี้', many: 'แนะนำไม่เกิน 30 ชุดต่อแพ็ก ยิ่งเยอะเกมยิ่งโหลดนาน',
     done: 'เสร็จแล้ว', again: 'ดาวน์โหลดอีกครั้ง', share: 'ส่งเข้า Minecraft',
-    how: 'วิธีใช้ในเกม', how1: 'เปิดไฟล์ .mcaddon ด้วย Minecraft แล้วเปิดทั้ง Behavior Pack และ Resource Pack ในโลก', how2: 'กดใช้ไอเทมไม้แขวนเสื้อ แล้วเลือกชุดในเมนู', how3: 'ในรายการ Resource Pack ให้เอาแพ็กที่ขึ้นต้นว่า [เอาไว้เหนือแอดออนหัว/ชุด/ฟิก] ไว้บนสุด', how4: 'แอดออนชุดเดิมไม่ต้องลงแล้ว ส่วนแอดออนที่มีไฟล์แก้ตัวผู้เล่นยังต้องลงไว้ใต้แพ็กนี้', how5: 'ถ้าชุดไม่ขึ้นเพราะทับกับแอดออนอื่น เปิด "โหมดใส่ช่องเกราะ" ในตั้งค่าของเมนู',
+    how: 'วิธีใช้ในเกม', how1: 'เปิดไฟล์ .mcaddon ด้วย Minecraft แล้วเปิดทั้ง Behavior Pack และ Resource Pack ในโลก', how2: 'กดใช้ไอเทมไม้แขวนเสื้อ แล้วเลือกชุดในเมนู ถ้าใช้เมนูของแอดออนเดิม ให้กดใช้ไอเทมของแอดออนนั้นแทน', oldMenu: 'ใช้เมนูของแอดออนเดิม', oldMenuNote: 'ชุดที่เลือกมีเมนูของตัวเองอยู่แล้ว จึงไม่แจกไอเทมไม้แขวนเสื้อซ้ำ', oldMenuGive: 'ไม่ได้แจกไม้แขวนเสื้อ ถ้าอยากเปิดตั้งค่าใส่ซ้อนหรือโหมดช่องเกราะ พิมพ์ /give @s {0}', how3: 'ในรายการ Resource Pack ให้เอาแพ็กที่ขึ้นต้นว่า [เอาไว้เหนือแอดออนหัว/ชุด/ฟิก] ไว้บนสุด', how4: 'แอดออนชุดเดิมไม่ต้องลงแล้ว ส่วนแอดออนที่มีไฟล์แก้ตัวผู้เล่นยังต้องลงไว้ใต้แพ็กนี้', how5: 'ถ้าชุดไม่ขึ้นเพราะทับกับแอดออนอื่น เปิด "โหมดใส่ช่องเกราะ" ในตั้งค่าของเมนู',
     rights: 'โมเดลเป็นของผู้สร้างเดิม ขออนุญาตก่อนแจกหรือนำขึ้นเซิร์ฟเวอร์',
     refused_locked: 'ไฟล์เข้ารหัสไว้ เปิดไม่ได้', refused_bad_zip: 'ไฟล์เสียหรือไม่ใช่แอดออน',
     sys: 'เอาระบบเดิมมาด้วย', sys_script: 'สคริปต์', sys_functions: 'ฟังก์ชัน', sys_world: 'มอนสเตอร์ บล็อก และตัวควบคุม', sys_on: 'เอาระบบเดิมมาด้วย ({0}) สคริปต์เดิมจะเห็นชุดที่เลือกในเมนูเหมือนใส่เกราะ', sys_molang: 'ระบบเดิมบางส่วนเช็กเกราะด้วยสูตรของเกม ส่วนนั้นจะไม่เห็นชุดที่ใส่แบบไม่ใช้ช่องเกราะ', sys_packs: 'ไฟล์นี้มีแพ็กระบบเดิมเพิ่ม {0} แพ็ก ต้องเปิดให้ครบ และเอาแอดออนต้นฉบับออกจากโลก', how6: 'ถ้าเอาระบบเดิมมาด้วย ให้เปิดแพ็กที่ขึ้นต้นว่า [ระบบเดิม] ให้ครบทุกแพ็ก และเอาแอดออนต้นฉบับออก ไม่อย่างนั้นสคริปต์จะทำงานซ้อนกัน',
@@ -27,7 +27,7 @@ export const NA_STR = {
     ok: 'Works', maybe: 'May look off', no: 'Cannot be used', checkEmpty: 'After you add files, this shows what works and what does not',
     packName: 'Pack name', packDefault: 'Wardrobe', build: 'Convert', building: 'Converting…', needPick: 'Select at least one outfit', count: '{0} outfit(s) in this pack', many: 'Best kept under 30 outfits per pack: more take longer to load',
     done: 'Done', again: 'Download again', share: 'Send to Minecraft',
-    how: 'How to use it in the game', how1: 'Open the .mcaddon with Minecraft, then turn on both the behavior pack and the resource pack in your world', how2: 'Use the coat hanger item and pick an outfit in the menu', how3: 'In the resource pack list, keep the pack whose name starts with [Keep above head/outfit/physics add-ons] at the top', how4: 'The original outfit add-ons are no longer needed. Add-ons that change the player must stay installed, below this pack', how5: 'If an outfit does not show because of another add-on, turn on "Armor slot mode" in the menu settings',
+    how: 'How to use it in the game', how1: 'Open the .mcaddon with Minecraft, then turn on both the behavior pack and the resource pack in your world', how2: 'Use the coat hanger item and pick an outfit in the menu. If you keep the menu of the original add-on, use that add-on’s item instead', oldMenu: 'Use the original add-on’s menu', oldMenuNote: 'These outfits already come with a menu, so no second coat hanger item is given', oldMenuGive: 'No coat hanger item is given. For stacking or armor slot mode, type /give @s {0}', how3: 'In the resource pack list, keep the pack whose name starts with [Keep above head/outfit/physics add-ons] at the top', how4: 'The original outfit add-ons are no longer needed. Add-ons that change the player must stay installed, below this pack', how5: 'If an outfit does not show because of another add-on, turn on "Armor slot mode" in the menu settings',
     rights: 'Models belong to their creators. Ask before you share the pack or put it on a server',
     refused_locked: 'Encrypted file, cannot be opened', refused_bad_zip: 'Broken file or not an add-on',
     sys: 'Bring its original systems', sys_script: 'scripts', sys_functions: 'functions', sys_world: 'mobs, blocks and controllers', sys_on: 'Its original systems come along ({0}). Its scripts see an outfit chosen in the menu as worn armor', sys_molang: 'Some of its systems check armor with game formulas. Those will not see outfits worn without armor slots', sys_packs: 'This file holds {0} more pack(s) with the original systems. Turn all of them on and remove the original add-on from the world', how6: 'If you bring the original systems, turn on every pack whose name starts with [Original] and remove the original add-on, or its scripts run twice',
@@ -44,7 +44,7 @@ const LOOK_LIMIT = 40;
 
 export function createOutfitsPage(ctx) {
   const { esc, icon, store } = ctx;
-  const s = { files: [], picked: new Set(), noSys: new Set(), set: {}, open: null, busy: false, progress: null, result: null, looks: {}, name: store.get('naName', ''), howOpen: false };
+  const s = { files: [], picked: new Set(), noSys: new Set(), set: {}, open: null, busy: false, progress: null, result: null, looks: {}, name: store.get('naName', ''), howOpen: false, oldMenu: true };
   const t = (k, ...a) => (NA_STR[ctx.lang()][k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i] ?? '');
   let worker = null;
   const post = (m, tr) => {
@@ -53,6 +53,7 @@ export function createOutfitsPage(ctx) {
   };
   const all = () => s.files.flatMap((f) => f.outfits);
   const brings = (f) => !!f.system && !s.noSys.has(f.id);
+  const hasMenu = () => { const l = s.files.filter((f) => f.outfits.some((o) => s.picked.has(o.key))); return l.length > 0 && l.every((f) => brings(f) && f.system.menu); };
   const conf = (o) => ({ name: o.name, kind: o.kind, hide: o.hide, ...s.set[o.key] });
 
   function onMessage(m) {
@@ -69,7 +70,7 @@ export function createOutfitsPage(ctx) {
       store.set('naState:' + packName(), m.state);
       if (s.result) URL.revokeObjectURL(s.result.url);
       const blob = new Blob([m.bytes], { type: 'application/octet-stream' });
-      s.result = { blob, url: URL.createObjectURL(blob), fileName: m.fileName, notes: m.notes, count: m.count, carried: m.carried.length, version: m.state.version };
+      s.result = { blob, url: URL.createObjectURL(blob), fileName: m.fileName, notes: m.notes, count: m.count, carried: m.carried.length, give: m.ownMenu ? '' : m.menuItem, version: m.state.version };
       ctx.render();
       document.getElementById('na-dl')?.click();
       document.getElementById('na-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -103,7 +104,7 @@ export function createOutfitsPage(ctx) {
     s.result = null;
     ctx.render();
     ctx.progress(0, t('building'));
-    post({ type: 'build', picks, players: s.files.filter((f) => f.player).map((f) => f.id), packName: packName(), lang: ctx.lang(), state: store.get('naState:' + packName(), null) });
+    post({ type: 'build', picks, players: s.files.filter((f) => f.player).map((f) => f.id), packName: packName(), lang: ctx.lang(), oldMenu: s.oldMenu, state: store.get('naState:' + packName(), null) });
   }
 
   function report() {
@@ -175,9 +176,10 @@ export function createOutfitsPage(ctx) {
         <div class="checks">${lines.length ? lines.map(([l, a, why]) => `<div class="chk ${l}"><b><span class="lvl">${t(l)}</span>${esc(a)}</b>${why.map((w) => `<small>${esc(w)}</small>`).join('')}</div>`).join('') : `<p class="muted sm">${t('checkEmpty')}</p>`}</div>
         <div class="buildbox">
           <label class="stack">${t('packName')}<input id="na-name" type="text" maxlength="60" value="${esc(s.name)}" placeholder="${t('packDefault')}"></label>
+          ${hasMenu() ? `<label class="tgl left sys"><input type="checkbox" class="ck" id="na-oldmenu" ${s.oldMenu ? 'checked' : ''} ${s.busy ? 'disabled' : ''}><span>${t('oldMenu')}</span></label><p class="note">${t('oldMenuNote')}</p>` : ''}
           <button id="na-build" type="button" class="cta" ${s.busy || !n ? 'disabled' : ''}>${icon.down}${s.busy ? t('building') : t('build')}</button>
           <p class="note">${n ? t('count', n) + (n > 30 ? ' · ' + t('many') : '') : t('needPick')}</p>
-          ${s.result ? `<div id="na-result" class="result"><p>${t('done')} <b>${esc(s.result.fileName)}</b> <span class="muted sm">v1.0.${s.result.version} · ${(s.result.blob.size / 1048576).toFixed(2)} MB</span></p>${s.result.carried ? `<p class="note">${t('sys_packs', s.result.carried)}</p>` : ''}
+          ${s.result ? `<div id="na-result" class="result"><p>${t('done')} <b>${esc(s.result.fileName)}</b> <span class="muted sm">v1.0.${s.result.version} · ${(s.result.blob.size / 1048576).toFixed(2)} MB</span></p>${s.result.carried ? `<p class="note">${t('sys_packs', s.result.carried)}</p>` : ''}${s.result.give ? `<p class="note">${t('oldMenuGive', s.result.give)}</p>` : ''}
             <div class="btns"><a id="na-dl" class="btn" href="${s.result.url}" download="${esc(s.result.fileName)}">${icon.down}${t('again')}</a><button id="na-share" type="button" class="btn">${icon.share}${t('share')}</button></div></div>` : ''}
           <p class="note">${t('rights')}</p>
         </div>
@@ -189,6 +191,7 @@ export function createOutfitsPage(ctx) {
     if (el.id === 'na-files') { const l = [...el.files]; el.value = ''; addFiles(l); return false; }
     if (el.id === 'na-name') { s.name = el.value; store.set('naName', s.name); return false; }
     const d = el.dataset;
+    if (el.id === 'na-oldmenu') { s.oldMenu = el.checked; s.result = null; return true; }
     if (d.naPick) { if (el.checked) s.picked.add(d.naPick); else s.picked.delete(d.naPick); s.result = null; return true; }
     if (d.naSys) { if (el.checked) s.noSys.delete(d.naSys); else s.noSys.add(d.naSys); s.result = null; return true; }
     if (d.naName) { s.set[d.naName] = { ...s.set[d.naName], name: el.value }; return true; }

@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import { GROUP } from './player.js';
 
-export function menuScript(outfits, { token, menuItem, cats, text, bridge }) {
+export function menuScript(outfits, { token, menuItem, cats, text, bridge, give = true }) {
   const J = (x) => JSON.stringify(x);
   return `import { world, system, EquipmentSlot, ItemStack } from "@minecraft/server";
 import { ActionFormData, MessageFormData, ModalFormData } from "@minecraft/server-ui";
@@ -161,16 +161,16 @@ ${bridge ? '    if (armorMode(player)) mark(player);\n' : ''}    if (!shown(play
   }
 }, 40);
 
-world.afterEvents.playerSpawn.subscribe((ev) => {
+${give || bridge ? `world.afterEvents.playerSpawn.subscribe((ev) => {
   if (!ev.initialSpawn) return;
   const player = ev.player;
   system.runTimeout(() => {
-${bridge ? '    mark(player);\n' : ''}    try {
+${bridge ? '    mark(player);\n' : ''}${give ? `    try {
       const bag = player.getComponent("minecraft:inventory").container;
       for (let i = 0; i < bag.size; i++) if (bag.getItem(i)?.typeId === MENU_ITEM) return;
       if (bag.addItem(new ItemStack(MENU_ITEM, 1))) player.dimension.spawnItem(new ItemStack(MENU_ITEM, 1), player.location);
     } catch (e) {}
-  }, 40);
+` : ''}  }, 40);
 });
-`;
+` : ''}`;
 }

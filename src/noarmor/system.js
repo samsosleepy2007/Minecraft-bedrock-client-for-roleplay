@@ -6,6 +6,7 @@ import { bridgeScript, expandCommand, linkedItems } from './bridge.js';
 
 const dec = new TextDecoder();
 const SERVER_MODULE = 'b26a4d4c-afdf-4690-88f8-931846312678';
+const UI_MODULE = '2bd50a27-ab5f-4f40-a596-3641627c635e';
 const DROP = /(^|\/)(sleepy_project\.json|sleepyarmor_outfits\.json|signatures\.json|contents\.json|manifest\.json)$/i;
 const isPlayerFile = (p, b) => { if (!/^entity\/.*\.json$/i.test(p)) return false; try { return parseBedrockJson(dec.decode(b))['minecraft:client_entity']?.description?.identifier === 'minecraft:player'; } catch { return false; } };
 
@@ -26,7 +27,9 @@ export function readSystem(files, lang = {}) {
   const has = [['script', /^scripts\/.*\.js$/i], ['functions', /^functions\/.*\.mcfunction$/i], ['world', /^(entities|blocks|animation_controllers|dialogue)\/.*\.json$/i]].filter(([, re]) => paths.some((p) => re.test(p))).map(([k]) => k);
   if (!has.length) return null;
   const molang = packs.some((k) => k.kind === 'BP' && k.files.some(([p, b]) => /^(entities|animations|animation_controllers|items)\/.*\.json$/i.test(p) && /(is_item_name_any|equipped_item_(any|all)_tags?|is_item_equipped)\s*\(\s*'slot\.armor/.test(dec.decode(b))));
-  return { packs, has, molang };
+  const menu = packs.some((k) => k.kind === 'BP' && (k.json.dependencies || []).some((d) => d?.module_name === '@minecraft/server-ui' || String(d?.uuid).toLowerCase() === UI_MODULE)
+    && k.files.some(([p, b]) => /^scripts\/.*\.js$/i.test(p) && /\bsetEquipment\b|replaceitem/.test(dec.decode(b))));
+  return { packs, has, molang, menu };
 }
 
 const rewriteCommands = (node, items, ns) => {

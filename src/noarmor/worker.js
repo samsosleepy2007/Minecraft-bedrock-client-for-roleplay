@@ -16,7 +16,7 @@ self.onmessage = async ({ data: msg }) => {
         const r = await readAddon(f.name, f.buffer), fid = 'f' + ++uid;
         if (r.player) players.set(fid, r.player);
         const list = r.outfits.map((o, k) => { const key = `${fid}.${k}`; outfits.set(key, o); return { key, id: o.id, name: o.name, ids: o.ids, slots: o.slots, kind: o.kind, hide: o.hide, issues: o.issues, closed: !!o.license?.closed, icon: o.icon || null }; });
-        send({ type: 'file', file: { id: fid, name: r.name, refused: r.refused, notes: r.notes, player: !!r.player, system: r.system && { has: r.system.has, molang: r.system.molang }, outfits: list } });
+        send({ type: 'file', file: { id: fid, name: r.name, refused: r.refused, notes: r.notes, player: !!r.player, system: r.system && { has: r.system.has, molang: r.system.molang, menu: r.system.menu }, outfits: list } });
       }
       send({ type: 'read-done' });
     } else if (msg.type === 'forget') {
@@ -31,7 +31,7 @@ self.onmessage = async ({ data: msg }) => {
       send({ type: 'look', key: msg.key, geo: o.main, png: encodePng(flat) });
     } else if (msg.type === 'build') {
       const picks = msg.picks.map((p) => ({ ...p, outfit: outfits.get(p.key) })).filter((p) => p.outfit);
-      const r = await buildOutfitPack(picks, msg.players.map((id) => players.get(id)).filter(Boolean), { packName: msg.packName, lang: msg.lang, state: msg.state, onProgress: (p, m) => send({ type: 'progress', p, msg: m }) });
+      const r = await buildOutfitPack(picks, msg.players.map((id) => players.get(id)).filter(Boolean), { packName: msg.packName, lang: msg.lang, state: msg.state, oldMenu: msg.oldMenu, onProgress: (p, m) => send({ type: 'progress', p, msg: m }) });
       send({ type: 'built', ...r }, [r.bytes.buffer]);
     }
   } catch (e) {
