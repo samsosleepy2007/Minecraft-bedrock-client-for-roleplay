@@ -48,7 +48,7 @@ export function createOutfitsPage(ctx) {
   const t = (k, ...a) => (NA_STR[ctx.lang()][k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i] ?? '');
   let worker = null;
   const post = (m, tr) => {
-    if (!worker) { worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); worker.onmessage = ({ data }) => onMessage(data); worker.onerror = () => { s.busy = false; s.progress = null; ctx.toast(t('refused_bad_zip')); ctx.render(); }; }
+    if (!worker) { worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); worker.onmessage = ({ data }) => onMessage(data); worker.onerror = (e) => { ctx.log('e', 'worker', e?.message || ''); s.busy = false; s.progress = null; ctx.toast(t('refused_bad_zip')); ctx.render(); }; }
     worker.postMessage(m, tr || []);
   };
   const all = () => s.files.flatMap((f) => f.outfits);
@@ -58,6 +58,7 @@ export function createOutfitsPage(ctx) {
   const conf = (o) => ({ name: o.name, kind: o.kind, hide: o.hide, ...s.set[o.key] });
 
   function onMessage(m) {
+    if (m.type === 'log') return ctx.log(...m.a);
     if (m.type === 'progress') { s.progress = m; ctx.progress(m.p, m.msg); return; }
     if (m.type === 'file') {
       const known = new Set(all().map((o) => o.id));
@@ -81,7 +82,7 @@ export function createOutfitsPage(ctx) {
   }
   async function draw(m) {
     const { renderModel } = await import('../preview3d.js').catch(() => ({ renderModel: async () => null }));
-    const url = m.geo && (await renderModel(m.geo, m.png, { trim: true }).catch(() => null));
+    const url = m.geo && (await renderModel(m.geo, m.png, { trim: true }).catch((e) => { ctx.log('w', 'no_preview', String(e?.message || e)); return null; }));
     if (!all().some((o) => o.key === m.key)) return url && URL.revokeObjectURL(url);
     s.looks[m.key] = url || null;
     ctx.render();
@@ -90,6 +91,7 @@ export function createOutfitsPage(ctx) {
 
   async function addFiles(files) {
     if (!files.length || s.busy) return;
+    ctx.log('i', 'ui_files', files.length);
     s.busy = true;
     s.result = null;
     ctx.render();
@@ -216,6 +218,7 @@ export function createOutfitsPage(ctx) {
       for (const o of f.outfits) { s.picked.delete(o.key); delete s.set[o.key]; for (const u of [o.iconUrl, s.looks[o.key]]) if (u && u !== 'wait') URL.revokeObjectURL(u); delete s.looks[o.key]; }
       s.files = s.files.filter((x) => x !== f);
       s.result = null;
+      ctx.log('i', 'ui_drop', f.name);
       post({ type: 'forget', id: d.naDel });
       return true;
     }

@@ -4,6 +4,8 @@ import './style.css';
 import morphdom from 'morphdom';
 import { STR } from './i18n.js';
 import { createOutfitsPage } from './noarmor/page.js';
+import { sizeOf } from './core/size.js';
+import { createDebug } from './debug.js';
 import { createPolicy } from './policy.js';
 import { PRESETS, RESOLUTIONS, MAX_LODS, normalizeSettings, validateSettings, estimateExtraMB, settingsFor } from './core/settings.js';
 
@@ -51,12 +53,14 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+worker.onerror = (e) => debug.log('e', 'worker', e?.message || '');
 worker.onmessage = ({ data: m }) => {
   if (m.type === 'progress') setProgress(m.p, m.msg);
   else if (m.type === 'scanned') onScanned(m);
   else if (m.type === 'built') onBuilt(m);
   else if (m.type === 'preview') onPreview(m);
   else if (m.type === 'error') {
+    debug.log('e', 'failed', m.message);
     state.busy = false;
     setProgress(null);
     alert(m.code === 'DUPLICATE' ? t('needDup') + ` (${m.identifier})` : m.message);
@@ -66,6 +70,7 @@ worker.onmessage = ({ data: m }) => {
 
 async function onFiles(files) {
   if (!files.length) return;
+  debug.log('i', 'ui_files', files.length);
   state.busy = true;
   state.result = null;
   render();
@@ -79,6 +84,10 @@ function onScanned(m) {
   state.busy = false;
   setProgress(null);
   state.armors = m.armors;
+  for (const a of m.armors) debug.log('i', 'l_armor', a.identifier, a.addonName || '');
+  for (const x of m.skipped) debug.log('e', 'l_skip', x.name, [t('reason_' + x.reason), x.detail].filter(Boolean).join(' · '));
+  for (const x of m.warnings) debug.log('w', 'l_warn', x);
+  for (const d of m.duplicates) debug.log('w', 'l_dup', d.identifier);
   state.skipped = m.skipped;
   state.warnings = m.warnings;
   state.duplicates = m.duplicates;
@@ -103,11 +112,13 @@ function build() {
   state.result = null;
   render();
   setProgress(0, t('building'));
+  debug.log('i', 'l_build', keys.length);
   const psKey = state.settings.debug ? 'packStateDebug' : 'packState';
   worker.postMessage({ type: 'build', keys, settings: state.settings, overrides, packState: store.get(psKey, null) });
 }
 
 function onBuilt(m) {
+  debug.log('i', 'l_done', m.fileName, sizeOf(m.bytes.length));
   state.busy = false;
   setProgress(null);
   store.set(m.fileName.includes('DEBUG') ? 'packStateDebug' : 'packState', m.packState);
@@ -321,12 +332,14 @@ function simpleControls(s) {
   </div>`;
 }
 
+const debug = createDebug({ lang: () => state.lang, esc, icon: ICON, onCount: () => render() });
 const naPage = createOutfitsPage({
   lang: () => state.lang, esc, icon: ICON, store, stepHead,
   render: () => state.page === 'na' && render(),
   progress: (p, msg) => setProgress(p, msg, 'na'),
   share: (r) => share(r, '#na-dl'),
   toast: (m) => alert(m),
+  log: (...a) => debug.log(...a),
 });
 
 function render() {
@@ -335,7 +348,7 @@ function render() {
   <header class="top">
     <div class="brand"><span class="logo">${ICON.shield}</span><span class="bname">SleepyArmor Lite<span class="dash"> - </span><span class="bfor">${t('forOwners')}</span></span></div>
     <nav class="tabs">${['lod', 'na'].map((p) => `<a href="${p === 'na' ? '#no-armor' : '#lod'}" class="${p === state.page ? 'on' : ''}" ${p === state.page ? 'aria-current="page"' : ''}>${t('tab_' + p)}</a>`).join('')}</nav>
-    <button id="lang" type="button" class="pill">TH / EN</button>
+    <div class="tools"><button id="debug" type="button" class="pill ${debug.worst()}">Debug</button><button id="lang" type="button" class="pill">TH / EN</button></div>
   </header>
   <div id="page-${state.page}" class="page">${state.page === 'na' ? naPage.view() : lodView()}</div>
   <footer>© 2026 SamSoSleepy · SleepyShop · ${t('licenseShort')} · <button id="policy" type="button" class="flink">${t('policy')}</button></footer>
@@ -527,6 +540,7 @@ app.addEventListener('click', (e) => {
   const el = e.target.closest('button');
   if (!el) return;
   if (el.id === 'policy') return policy.open();
+  if (el.id === 'debug') return debug.open();
   if (el.id === 'lang') return switchLang();
   if (state.page === 'na') {
     if (!naPage.onClick(el)) return;
@@ -548,7 +562,7 @@ app.addEventListener('click', (e) => {
 for (const type of ['dragover', 'drop']) window.addEventListener(type, (e) => {
   if (!e.dataTransfer?.types?.includes('Files')) return;
   e.preventDefault();
-  if (type !== 'drop' || policy.isOpen()) return;
+  if (type !== 'drop' || policy.isOpen() || debug.isOpen()) return;
   const files = [...e.dataTransfer.files];
   if (state.page === 'na') naPage.addFiles(files);
   else if (!state.busy) onFiles(files);
@@ -565,4 +579,5 @@ if (PRESETS[state.preset]) {
 document.documentElement.lang = state.lang;
 render();
 
+debug.log('i', 'open', t('tab_' + state.page), navigator.userAgent);
 policy.ask();

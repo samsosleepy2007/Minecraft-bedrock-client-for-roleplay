@@ -6,6 +6,8 @@ import { decodeImage, canDecode } from '../core/texture.js';
 import { indexGeometries, resolveGeometry, coveredLimbs, kindOf } from './model.js';
 import { stringsOf } from './scope.js';
 import { readSystem } from './system.js';
+import { sizeOf } from '../core/size.js';
+import { molangError } from '../core/molang-check.js';
 
 const dec = new TextDecoder();
 const SLOT = { 'slot.armor.head': 'head', 'slot.armor.chest': 'chest', 'slot.armor.legs': 'legs', 'slot.armor.feet': 'feet' };
@@ -38,7 +40,30 @@ function licenseOf(files) {
   return { files: list, header, closed };
 }
 
-export async function readAddon(name, data) {
+const FATAL = new Set(['no_attachable', 'no_model', 'no_picture']), CALM = new Set(['license_closed', 'license_file', 'own_pack']);
+const FORMULAS = new Set(['rotation', 'position', 'scale', 'anim_time_update', 'blend_weight', 'start_delay', 'loop_delay']);
+
+const brief = (s) => (s.length > 48 ? s.slice(0, 20) + '…' + s.slice(-10) : s);
+function brokenFormulas(anim) {
+  const out = [];
+  const walk = (o, way) => {
+    if (typeof o === 'string') { if (o !== 'linear' && o !== 'catmullrom') { const at = molangError(o); if (at) out.push([way.map(brief).join(' · '), at]); } }
+    else if (Array.isArray(o)) o.forEach((x) => walk(x, way));
+    else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (k !== 'lerp_mode') walk(v, [...way, k]);
+  };
+  for (const [k, v] of Object.entries(anim || {})) if (k === 'bones') { for (const [b, x] of Object.entries(v || {})) for (const [c, y] of Object.entries(x || {})) if (FORMULAS.has(c)) walk(y, [b, c]); } else if (FORMULAS.has(k)) walk(v, [k]);
+  return out;
+}
+
+export async function readAddon(name, data, { log = () => {} } = {}) {
+  const res = await readFiles(name, data, log);
+  if (res.refused) log('e', 'refused_' + res.refused, name);
+  for (const n of res.notes) if (n.code !== 'bad_json') log(FATAL.has(n.code) ? 'e' : CALM.has(n.code) ? 'i' : 'w', 'n_' + n.code, n.detail);
+  for (const o of res.outfits) for (const i of o.issues) log('w', 'i_' + i.code, i.detail);
+  return res;
+}
+
+async function readFiles(name, data, log) {
   const res = { name, refused: null, outfits: [], player: null, system: null, notes: [] };
   const note = (code, detail) => { if (!res.notes.some((n) => n.code === code && n.detail === detail)) res.notes.push({ code, detail }); };
   const files = new Map();
@@ -49,6 +74,7 @@ export async function readAddon(name, data) {
     return res;
   }
   if (encrypted(files)) { res.refused = 'locked'; return res; }
+  log('i', 'r_file', name, sizeOf(data.byteLength ?? data.length ?? 0), files.size);
   const license = licenseOf(files);
   if (license.closed) note('license_closed');
   else if (license.files.length) note('license_file', license.files.map((x) => x.file).join(', '));
@@ -66,9 +92,9 @@ export async function readAddon(name, data) {
     if (!/\.json$/i.test(p) || PROJECT.test(p)) continue;
     if (p.split('/').pop() === OWN_MARK) ownPack = true;
     let j;
-    try { j = parseBedrockJson(dec.decode(bytes)); } catch { bad++; continue; }
+    try { j = parseBedrockJson(dec.decode(bytes)); } catch (e) { bad++; log('e', 'r_bad_json', p, String(e?.message || e).slice(0, 120)); continue; }
     if (!j || typeof j !== 'object') continue;
-    if (/(^|\/)manifest\.json$/i.test(p)) { if ((j.modules || []).some((m) => m?.type === 'resources')) roots.push(p.slice(0, -'manifest.json'.length)); continue; }
+    if (/(^|\/)manifest\.json$/i.test(p)) { log('i', 'r_pack', (j.modules || []).map((m) => (m?.type === 'resources' ? 'RP' : m?.type === 'data' ? 'BP' : m?.type)).join(' + '), String(lang[j.header?.name] || j.header?.name || '')); if ((j.modules || []).some((m) => m?.type === 'resources')) roots.push(p.slice(0, -'manifest.json'.length)); continue; }
     if (j['minecraft:item']) items.push(j['minecraft:item']);
     const ce = j['minecraft:client_entity']?.description;
     if (ce?.identifier === 'minecraft:player') res.player = { from: name, entity: j, license };
@@ -86,7 +112,13 @@ export async function readAddon(name, data) {
     if (j['minecraft:texture_set']) sets.set(p.replace(/\.texture_set\.json$/i, '').toLowerCase(), j);
   }
   if (bad) note('bad_json', String(bad));
-  if (res.player) res.player.rcs = rcs;
+  if (res.player) { res.player.rcs = rcs; log('i', 'r_player', name); }
+  log('i', 'r_found', items.filter((x) => x.components?.['minecraft:wearable']).length, geos.size, anims.size);
+  for (const [id, { v }] of anims) {
+    const l = brokenFormulas(v);
+    for (const [where, at] of l.slice(0, 5)) log('e', 'r_formula', brief(id), where, at);
+    if (l.length > 5) log('e', 'r_formula_more', l.length - 5, brief(id));
+  }
   if (ownPack) { if (script) note('script'); note('own_pack'); return res; }
 
   const rpRoots = roots.length ? roots : [''];
@@ -148,8 +180,15 @@ export async function readAddon(name, data) {
     const custom = mats.filter((m) => customMaterials.includes(m));
     if (custom.length) o.issues.push({ code: 'material', detail: [...new Set(custom)].join(', ') });
     res.outfits.push(o);
+    log('i', 'r_outfit', o.name, o.kind, o.ids.join(', '));
   }
   res.system = res.outfits.length ? readSystem(files, lang) : null;
+  if (res.system) {
+    log('i', 'r_system', res.system.has.join(', '));
+    if (res.system.has.includes('script')) log('i', res.system.menu ? 'r_menu' : 'r_no_menu');
+    const people = new Set(Object.values(res.system.people).flat());
+    if (Object.keys(res.system.people).length) log('i', 'r_lock', people.size);
+  }
   const titles = [];
   for (const [p, b] of files) if (/(^|\/)manifest\.json$/i.test(p)) { try { const n = parseBedrockJson(dec.decode(b)).header?.name, t = String(lang[n] || n || '').replace(/§./g, '').trim(); if (t && !/^pack\.name$/i.test(t)) titles.push(t); } catch { } }
   for (const o of res.outfits) { o.system = res.system; o.addon = titles[0] || name.replace(/\.\w+$/, ''); }

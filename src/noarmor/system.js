@@ -39,6 +39,8 @@ function readDressing(packs) {
   return { people, plain };
 }
 
+const attachableOf = (b) => { try { return parseBedrockJson(dec.decode(b))['minecraft:attachable']?.description?.identifier; } catch { return undefined; } };
+
 export function readSystem(files, lang = {}) {
   const packs = [];
   for (const [p, bytes] of files) {
@@ -77,7 +79,7 @@ const rewriteCommands = (node, items, ns) => {
   return changed ? out : null;
 };
 
-export function carrySystem(system, suits, { token, n, ids, version, label, held = [] }) {
+export function carrySystem(system, suits, { token, n, ids, version, label, held = [], log = () => {} }) {
   const out = [], items = linkedItems(suits, token), fresh = (id) => (ids[String(id).toLowerCase()] ||= uuid());
   const known = new Set(system.packs.map((k) => String(k.json.header.uuid).toLowerCase())), names = [];
   const count = { BP: 0, RP: 0 };
@@ -101,6 +103,7 @@ export function carrySystem(system, suits, { token, n, ids, version, label, held
     out.push([dir + 'manifest.json', (k.note ? k.note + '\n' : '') + toJson(m)]);
     for (const [p, b] of k.files) {
       if (DROP.test(p) || (k.kind === 'RP' && isPlayerFile(p, b))) continue;
+      if (k.kind === 'RP' && held.length && /^attachables\/.*\.json$/i.test(p)) { const id = attachableOf(b); if (held.includes(id)) { log('i', 'b_hand', id); continue; } }
       let d = b;
       if (k.kind === 'BP' && suits.length && /^functions\/.*\.mcfunction$/i.test(p)) {
         const text = dec.decode(b);
@@ -112,7 +115,7 @@ export function carrySystem(system, suits, { token, n, ids, version, label, held
           let j = null;
           try {
             const src = parseBedrockJson(text), it = src['minecraft:item'], off = worn && held.includes(it?.description?.identifier) && it.components?.['minecraft:wearable'];
-            if (off) delete it.components['minecraft:wearable'];
+            if (off) { delete it.components['minecraft:wearable']; log('i', 'b_slot', it.description.identifier); }
             j = rewriteCommands(src, items, token) || (off ? src : null);
           } catch { }
           if (j) d = (/^\uFEFF?\s*(\/\*[\s\S]*?\*\/)/.exec(text)?.[1] || '') + '\n' + toJson(j);

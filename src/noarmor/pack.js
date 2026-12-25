@@ -9,6 +9,7 @@ import { mergePlayers, playerFiles } from './player.js';
 import { menuScript } from './script.js';
 import { GAME_TEXT, fill, noticeText } from './texts.js';
 import { SLOTS, OWN_MARK } from './read.js';
+import { sizeOf } from '../core/size.js';
 import { carrySystem } from './system.js';
 
 export const newToken = () => 'na' + uuid().replace(/-/g, '').slice(0, 5);
@@ -25,9 +26,11 @@ export function hangerIcon(size) {
   return encodePng({ width: size, height: size, data });
 }
 
-export async function buildOutfitPack(picks, players, { packName, lang, state, oneMenu = false, onProgress = () => {} }) {
+export async function buildOutfitPack(picks, players, { packName, lang, state, oneMenu = false, onProgress = () => {}, log = () => {} }) {
+  const began = Date.now();
   const text = GAME_TEXT[lang] || GAME_TEXT.th, name = String(packName || '').trim() || text.title;
   const st = { token: state?.token || newToken(), bp: state?.bp || uuid(), rp: state?.rp || uuid(), data: state?.data || uuid(), res: state?.res || uuid(), script: state?.script || uuid(), version: (Number(state?.version) || 0) + 1 };
+  log('i', 'b_start', picks.length, name, st.token, st.version);
   const systems = new Map();
   if (state?.old) st.old = { ...state.old };
   const token = st.token, BP = `${token}_BP/`, RP = `${token}_RP/`, menuItem = `${token}:menu`;
@@ -55,6 +58,9 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
     for (let k = 2; used.has(id); k++) id = `${o.id}_${k}`;
     used.add(id);
     units.push(u);
+    log('i', 'b_outfit', p.name, [...u.files].length);
+    if (hasOwn(p)) log('i', 'b_own', p.name);
+    if (o.license?.files.length) log('i', 'b_license', p.name);
     const top = o.license?.header ? `/*\n${o.license.header}\n*/\n` : '';
     for (const [path, d] of u.files) put(RP + path, typeof d === 'string' && /^(models|animations|animation_controllers)\/.*\.json$/.test(path) && !/arms\.geo\.json$/.test(path) ? top + d : d);
     keep(o.license, p.name, [`${RP}models/entity/${token}/${i + 1}/`, `${RP}textures/${token}/${i + 1}/`]);
@@ -76,7 +82,7 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
   }
   const itemJson = (id, icon, label, shown) => toJson({ format_version: '1.21.10', 'minecraft:item': { description: { identifier: id, menu_category: { category: shown ? 'equipment' : 'none' } }, components: { 'minecraft:icon': icon, 'minecraft:max_stack_size': 1, 'minecraft:display_name': { value: label } } } });
   for (const [i, p] of picks.entries()) if (!hasOwn(p) && systems.has(p.outfit.system) && Object.keys(p.outfit.worn).length) list[i].use = Object.keys(p.outfit.worn);
-  if (oneMenu) items.push({ menu: true, name, id: menuItem });
+  if (oneMenu) { items.push({ menu: true, name, id: menuItem }); log('i', 'b_one', menuItem); }
   else for (const g of groups) {
     if (g.length > 1) {
       const id = `${token}:${slugOf(g[0].outfit, 'menu_')}`, label = g[0].outfit.addon || name;
@@ -84,16 +90,20 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
       for (const p of g) list[picks.indexOf(p)].menu = menus.length - 1;
       put(`${BP}items/${id.split(':')[1]}.json`, itemJson(id, `${token}_menu`, label, true));
       items.push({ menu: true, name: label, id });
+      log('i', 'b_menu', label, id, g.length);
     } else {
       const o = list[picks.indexOf(g[0])];
-      if (!o.use) {
+      if (o.use) log('i', 'b_reuse', o.name, o.use[0]);
+      else {
         const id = `${token}:${slugOf(g[0].outfit)}`;
         o.use = [id];
         put(`${BP}items/${id.split(':')[1]}.json`, singles.get(o.id)(id));
+        log('i', 'b_item', o.name, id);
       }
       items.push({ menu: false, name: o.name, id: o.use[0] });
     }
   }
+  for (const p of players) log('i', 'b_player', p.from);
   for (const p of players) keep(p.license, p.from + ' (player.entity.json)');
   onProgress(0.75, 'player.entity.json');
   const base = mergePlayers(players), pl = playerFiles(base, units, token);
@@ -111,9 +121,10 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
   put(`${BP}manifest.json`, toJson({ format_version: 2, header: header(st.bp), modules: [{ type: 'data', uuid: st.data, version: v }, { type: 'script', language: 'javascript', uuid: st.script, version: v, entry: 'scripts/main.js' }], dependencies: [{ uuid: st.rp, version: v }, { module_name: '@minecraft/server', version: '1.10.0' }, { module_name: '@minecraft/server-ui', version: '1.2.0' }] }));
   put(`${RP}manifest.json`, toJson({ format_version: 2, header: header(st.rp, `${text.onTop} ${name}`), modules: [{ type: 'resources', uuid: st.res, version: v }], dependencies: [{ uuid: st.bp, version: v }] }));
   for (const [i, [sys, x]] of [...systems].entries()) {
-    const r = carrySystem(sys, x.suits, { token, n: i + 1, ids: (st.old ||= {}), version: v, label: text.carried, held: x.suits.filter((q) => q.held).flatMap((q) => Object.keys(q.items)) });
+    const r = carrySystem(sys, x.suits, { token, n: i + 1, ids: (st.old ||= {}), version: v, label: text.carried, held: x.suits.filter((q) => q.held).flatMap((q) => Object.keys(q.items)), log });
     for (const [path, d] of r.files) put(path, d);
     carried.push(...r.names.map((name) => `${name} (${x.from})`));
+    for (const n of r.names) log('i', 'b_carried', n);
   }
   const notice = noticeText(from, closed, carried);
   for (const d of [BP, RP]) { put(d + 'README.txt', notice); put(d + 'pack_icon.png', icon); }
@@ -123,5 +134,7 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
   onProgress(1, '');
   const file = name.replace(/[\\/:*?"<>|\u0000-\u001f§]+/g, '_').trim().slice(0, 60) || 'outfits';
+  for (const n of base.notes.concat(pl.notes)) log('w', 'p_' + n.code, n.detail);
+  log('i', 'b_done', file + '.mcaddon', sizeOf(bytes.length), ((Date.now() - began) / 1000).toFixed(1));
   return { bytes, fileName: file + '.mcaddon', state: st, notes: base.notes.concat(pl.notes), count: picks.length, carried, items, menuItem };
 }

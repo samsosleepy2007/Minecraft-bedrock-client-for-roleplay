@@ -170,7 +170,7 @@ code { font-size: 12px; }
   #app { height: 100dvh; padding: 16px 24px 10px; }
   .wrap { height: 100%; gap: 14px; }
   .top { grid-template-columns: 1fr auto 1fr; }
-  .top .pill { justify-self: end; }
+  .tools { justify-self: end; }
   .tabs { order: 0; grid-column: auto; }
   .tabs a { padding: 4px 22px; }
   .page { flex: 1; min-height: 0; gap: 14px; }
@@ -232,3 +232,23 @@ code { font-size: 12px; }
 .bname { line-height: 1.3; }
 @media (max-width: 1079px) { .dash { display: none; } .bfor { display: block; font-size: 13px; font-weight: 500; color: var(--muted); } }
 .tgl.sys { min-height: 44px; font-size: 13px; color: var(--fg2); }
+
+.tools { display: flex; gap: 6px; }
+.tools .pill { padding: 0 12px; }
+.tools .w, .tools .e { display: flex; align-items: center; gap: 7px; }
+.tools .w::before, .tools .e::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #facc15; }
+.tools .e::before { background: #f87171; }
+.debug { max-width: 960px; }
+.debug .phead p { margin: 0; font-size: 12px; color: var(--muted); }
+.debug .phead { padding-right: 8px; }
+.logtabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.logtabs button { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: none; font-size: 13px; color: var(--fg2); }
+.logtabs button.on { background: var(--row); border-color: currentColor; }
+.logtabs .w { color: #facc15; } .logtabs .e { color: #f87171; }
+.logs { flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 10px 16px; background: #050506; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, 'Noto Sans Thai', monospace; overscroll-behavior: contain; }
+.logs li { display: flex; gap: 10px; padding: 2px 0; color: #fafafa; }
+.logs li.w { color: #facc15; } .logs li.e { color: #f87171; }
+.logs time { flex: none; color: #8b8b94; }
+.logs span { min-width: 0; overflow-wrap: anywhere; }
+.debug .pfoot { flex-direction: row; }
+.debug .pfoot .btn { flex: 1; }
