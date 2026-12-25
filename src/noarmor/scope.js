@@ -67,6 +67,25 @@ export function statements(list) {
   return out;
 }
 
+export function whole(lines) {
+  const out = [];
+  let depth = 0;
+  for (const l of lines) {
+    if (depth > 0) out[out.length - 1] += ' ' + l; else out.push(l);
+    depth += l.split('{').length - l.split('}').length;
+  }
+  return out;
+}
+
+export function guarded(cond, lines, limit = 6000) {
+  const parts = [];
+  for (const l of whole(lines)) {
+    if (parts.length && parts.at(-1).length + l.length < limit) parts[parts.length - 1] += ' ' + l;
+    else parts.push(l);
+  }
+  return parts.map((x) => `(${cond}) ? { ${x} };`);
+}
+
 export const molangOnly = (v) => {
   const list = [].concat(v || []).filter((s) => typeof s === 'string' && !/^\s*[/@]/.test(s));
   return Array.isArray(v) ? list : list[0];

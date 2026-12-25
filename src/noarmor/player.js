@@ -1,11 +1,13 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import { VANILLA_PLAYER, VANILLA_FIRST_PERSON, VANILLA_THIRD_PERSON } from './vanilla-player.js';
+import { whole, guarded } from './scope.js';
 
 const TP = 'controller.render.player.third_person', FP = 'controller.render.player.first_person';
 const DEF = { [TP]: VANILLA_THIRD_PERSON, [FP]: VANILLA_FIRST_PERSON };
 const SEEN = '!v.is_first_person && !v.map_face_icon && !q.is_spectator';
 export const GROUP = 4;
+const multiline = (e) => { const [a, b = 0] = String(e.format_version || '1.10.0').split('.').map(Number); return a > 1 || b >= 26; };
 const descOf = (e) => e['minecraft:client_entity'].description;
 const entries = (l) => [].concat(l || []).flatMap((r) => (typeof r === 'string' ? [[r, '1']] : Object.entries(r || {})));
 const tidy = (s) => String(s).toLowerCase().replace(/\bvariable\./g, 'v.').replace(/\bquery\./g, 'q.').replace(/\bmath\./g, 'm.').replace(/\s+/g, '').replace(/;$/, '');
@@ -51,7 +53,12 @@ export function playerFiles(base, units, token) {
   for (const u of units) {
     for (const k of ['materials', 'textures', 'geometry', 'animations']) Object.assign(d[k], u[k]);
     S.initialize.push(...u.init);
-    if (u.pre.length) S.pre_animation.push(`(${is(u)}) ? {`, ...u.pre, '};');
+    if (u.init.length) {
+      const on = `v.${token}_on${u.n}`;
+      S.initialize.push(`${on} = 0;`);
+      S.pre_animation.push(...guarded(`${is(u)} && ${on} == 0`, [...u.init, `${on} = 1;`]), `(v.${token}_show${u.n} != 1) ? { ${on} = 0; };`);
+    }
+    if (u.pre.length) S.pre_animation.push(...(multiline(E) ? [`(${is(u)}) ? {`, ...u.pre, '};'] : guarded(is(u), u.pre)));
     for (const [k, c] of u.animate) S.animate.push({ [k]: is(u) + (c ? ` && (${c})` : '') });
   }
   const heads = units.filter((u) => u.hide === 'head'), all = units.filter((u) => u.hide === 'all');
@@ -59,6 +66,8 @@ export function playerFiles(base, units, token) {
   const owners = withFp ? alone.concat(units.filter((u) => u.fp && !alone.includes(u))) : [];
   if (!withFp && units.some((u) => u.fp)) notes.push({ code: 'no_first_person' });
   if (owners.length) S.pre_animation.push(`${arm} = ${owners.reduceRight((e, u, i) => `(${is(u)} ? ${i + 1} : ${e})`, '0')};`);
+
+  if (!multiline(E)) for (const k of ['initialize', 'pre_animation']) S[k] = whole(S[k]);
 
   const defOf = (id) => base.rcs.get(id) || DEF[id], own = (n) => `controller.render.${token}.${n}`;
   const out = [];

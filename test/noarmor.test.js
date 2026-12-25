@@ -230,6 +230,33 @@ describe('add-ons that replace the player', () => {
     expect(d.render_controllers).toContainEqual({ 'controller.render.aura': '1' });
     expect(b.notes).toEqual([]);
   });
+  it('an old player file keeps working: no formula is split over several lines', async () => {
+    const open = (l) => l.filter((x) => x.split('{').length !== x.split('}').length);
+    const mine = playerFilesOf({ ...structuredClone(V), scripts: { ...structuredClone(V.scripts), pre_animation: ['v.mine = 1;'] } });
+    const files = coatFiles();
+    for (const s of ['head', 'chest', 'legs', 'feet']) {
+      const a = files[`RP/attachables/${s}.json`];
+      a.format_version = '1.26.0';
+      a['minecraft:attachable'].description.scripts.pre_animation.unshift('q.is_sneaking ? {', 'v.low = 1;', '};', `v.long = ${'1 + '.repeat(2500)}1;`);
+    }
+    const o = (await read(files)).outfits[0], old = (await read(mine)).player;
+    const b = await build([pick(o)], [old]), sc = J(b.files, /player\.entity/)['minecraft:client_entity'].description.scripts;
+    expect(J(b.files, /player\.entity/).format_version).toBe('1.10.0');
+    expect(open(sc.pre_animation)).toEqual([]);
+    expect(open(sc.initialize)).toEqual([]);
+    expect(sc.pre_animation.filter((l) => /_sway = /.test(l)).every((l) => l.startsWith(`(v.${b.t}_show1 == 1`))).toBe(true);
+    for (const p of Object.keys(b.files).filter((x) => /attachables\/.*_(head|feet)\.json$/.test(x))) expect(open(JSON.parse(b.files[p])['minecraft:attachable'].description.scripts.pre_animation)).toEqual([]);
+    const now = await build([pick(o)]), pre = J(now.files, /player\.entity/)['minecraft:client_entity'].description.scripts.pre_animation;
+    expect(pre).toContain(`(v.${now.t}_show1 == 1) ? {`);
+  });
+  it('an outfit starts afresh each time it is put on, as an attachable does', async () => {
+    const b = await build([pick((await read(coatFiles())).outfits[0])]), sc = J(b.files, /player\.entity/)['minecraft:client_entity'].description.scripts, t = b.t;
+    expect(sc.initialize).toContain(`v.${t}_on1 = 0;`);
+    const start = sc.pre_animation.findIndex((l) => l.startsWith(`(v.${t}_show1 == 1 && v.${t}_on1 == 0) ? {`));
+    expect(sc.pre_animation[start]).toMatch(new RegExp(`v\\.${t}_1_sway = 0; .*v\\.${t}_on1 = 1; };$`));
+    expect(sc.pre_animation.indexOf(`(v.${t}_show1 == 1) ? {`)).toBeGreaterThan(start);
+    expect(sc.pre_animation).toContain(`(v.${t}_show1 != 1) ? { v.${t}_on1 = 0; };`);
+  });
   it('two of them: the second gives what it added, clashes are named', async () => {
     const one = (await read(playerFilesOf(extra), 'aura.mcpack')).player;
     const two = (await read(playerFilesOf({ ...structuredClone(V), textures: { ...V.textures, aura: 'textures/other', wings: 'textures/w' }, scripts: { ...V.scripts, initialize: [...V.scripts.initialize, 'v.w = 1;'], animate: ['root', { flap: 'v.w' }] }, animations: { ...V.animations, flap: 'animation.w.flap' }, render_controllers: [...V.render_controllers, { 'controller.render.wings': '1' }] }), 'wings.mcpack')).player;

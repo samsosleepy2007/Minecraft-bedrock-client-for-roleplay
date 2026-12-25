@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import { toJson } from '../core/json.js';
 import { hangOnPlayer, armBones, armsOnly } from './model.js';
-import { makeScope, stringsOf, mapStrings, statements, molangOnly } from './scope.js';
+import { makeScope, stringsOf, mapStrings, statements, molangOnly, whole } from './scope.js';
 import { SLOTS } from './read.js';
 
 const LAYER = { head: 'helmet_layer_visible', chest: 'chest_layer_visible', legs: 'leg_layer_visible', feet: 'boot_layer_visible' };
@@ -132,7 +132,7 @@ export function armorAttachable(u, id, slot) {
     materials: u.materials, textures: u.textures, geometry: u.geometry, animations: u.animations,
     scripts: {
       ...(u.parentSetup ? { parent_setup: u.parentSetup.replace(/variable\.(helmet|chest|leg|boot)_layer_visible/g, 'variable.' + LAYER[slot]) } : {}),
-      initialize: u.init, pre_animation: (usesFp ? ['v.is_first_person = c.is_first_person;'] : []).concat(u.pre),
+      initialize: whole(u.init), pre_animation: (usesFp ? ['v.is_first_person = c.is_first_person;'] : []).concat(whole(u.pre)),
       animate: u.animate.map(([k, c]) => (c ? cond([k, c]) : k)),
     },
     render_controllers: u.rcs.map(([k, c]) => (c ? cond([k, c]) : k)),
