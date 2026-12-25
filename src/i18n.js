@@ -98,6 +98,7 @@ export const STR = {
     afterServer: 'ในเซิร์ฟเวอร์: เจ้าของเซิร์ฟใส่ SleepyArmor Lite ใน resource packs ของเซิร์ฟ แล้ววางไว้ "เหนือ" แอดออนเกราะ',
     footer: 'SleepyArmor Lite © 2026 SamSoSleepy (SleepyShop) — ใช้ฟรี ห้ามนำไปหารายได้',
     policy: 'นโยบาย',
+    forOwners: 'สำหรับเจ้าของโปรเจ็กต์',
     warnings: 'คำเตือน',
   },
   en: {
@@ -196,6 +197,7 @@ export const STR = {
     afterServer: 'On a server: the server owner adds SleepyArmor Lite to the server resource packs, ABOVE the armor add-on',
     footer: 'SleepyArmor Lite © 2026 SamSoSleepy (SleepyShop) — Free for noncommercial use',
     policy: 'Policy',
+    forOwners: 'for Project Owners',
     warnings: 'Warnings',
   },
 };

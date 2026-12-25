@@ -329,10 +329,10 @@ const naPage = createOutfitsPage({
 });
 
 function render() {
-  document.title = (state.page === 'na' ? t('tab_na') + ' · ' : '') + 'SleepyArmor Lite';
+  document.title = (state.page === 'na' ? t('tab_na') + ' · ' : '') + 'SleepyArmor Lite - ' + t('forOwners');
   patch(`<div class="wrap">
   <header class="top">
-    <div class="brand"><span class="logo">${ICON.shield}</span><span>SleepyArmor Lite</span></div>
+    <div class="brand"><span class="logo">${ICON.shield}</span><span class="bname">SleepyArmor Lite<span class="dash"> - </span><span class="bfor">${t('forOwners')}</span></span></div>
     <nav class="tabs">${['lod', 'na'].map((p) => `<a href="${p === 'na' ? '#no-armor' : '#lod'}" class="${p === state.page ? 'on' : ''}" ${p === state.page ? 'aria-current="page"' : ''}>${t('tab_' + p)}</a>`).join('')}</nav>
     <button id="lang" type="button" class="pill">TH / EN</button>
   </header>
