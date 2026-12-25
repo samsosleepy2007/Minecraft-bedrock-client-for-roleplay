@@ -1,5 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
- * SPDX-License-Identifier: GPL-3.0-only — free software, see LICENSE. */
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import JSZip from 'jszip';
 import { parseBedrockJson } from './json.js';
 import { listGeometries, countCubes, countPolys } from './geometry.js';
@@ -21,7 +21,7 @@ export function slugify(name) {
 }
 
 /** Flatten a zip (and nested .mcpack/.zip) into Map<path, JSZipObject>. */
-async function flatten(data, prefix = '', out = new Map(), depth = 0) {
+export async function flatten(data, prefix = '', out = new Map(), depth = 0) {
   const zip = await JSZip.loadAsync(data);
   const nested = [];
   zip.forEach((path, f) => {

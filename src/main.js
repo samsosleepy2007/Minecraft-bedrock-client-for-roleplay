@@ -1,8 +1,9 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
- * SPDX-License-Identifier: GPL-3.0-only — free software, see LICENSE. */
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import './style.css';
 import morphdom from 'morphdom';
 import { STR } from './i18n.js';
+import { createOutfitsPage } from './noarmor/page.js';
 import { PRESETS, RESOLUTIONS, MAX_LODS, normalizeSettings, validateSettings, estimateExtraMB, settingsFor } from './core/settings.js';
 
 // ---------- storage (always guarded) ----------
@@ -45,6 +46,7 @@ const state = {
   expertOpen: false,
   sliders: store.get('sliders', { res: 50, hide: 64 }),
   howOpen: false,
+  page: location.hash === '#no-armor' ? 'na' : 'lod',
 };
 const t = (k) => STR[state.lang][k] ?? k;
 const $ = (s, el = document) => el.querySelector(s);
@@ -120,14 +122,13 @@ function onBuilt(m) {
   $('#result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-async function share() {
-  const r = state.result;
+async function share(r = state.result, link = '#dl') {
   const file = new File([r.blob], r.fileName, { type: 'application/octet-stream' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: r.fileName });
     else throw new Error('no share');
   } catch (e) {
-    if (e?.name !== 'AbortError') $('#dl')?.click();
+    if (e?.name !== 'AbortError') $(link)?.click();
   }
 }
 
@@ -186,7 +187,8 @@ async function onPreview(m) {
 }
 
 // ---------- rendering ----------
-function setProgress(p, msg = '') {
+function setProgress(p, msg = '', page = 'lod') {
+  if (page !== state.page) return;
   const el = $('#progress');
   if (!el) return;
   el.hidden = p == null;
@@ -203,6 +205,8 @@ const ICON = {
   upload: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>',
   down: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>',
   share: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg>',
+  hanger: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 10.5L3 16.6c-1 .7-.6 2.4.7 2.4h16.6c1.3 0 1.7-1.7.7-2.4L12 10.5z"/></svg>',
+  close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   chev: '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
 };
 
@@ -285,7 +289,8 @@ function patch(html) {
   morphdom($('#app'), next, {
     onBeforeElUpdated(from, to) {
       if (from.isEqualNode(to)) return false;
-      if (from.type === 'file') return false; // never reset the file picker
+      if (from.type === 'file') { from.disabled = to.disabled; return false; } // never reset the file picker
+      if (from.type === 'text' && from === document.activeElement) return false; // someone is typing
       if (from.dataset?.slider && from === document.activeElement && state.dragging) return false;
       return true;
     },
@@ -331,7 +336,28 @@ function simpleControls(s) {
   </div>`;
 }
 
+const naPage = createOutfitsPage({
+  lang: () => state.lang, esc, icon: ICON, store, stepHead,
+  render: () => state.page === 'na' && render(),
+  progress: (p, msg) => setProgress(p, msg, 'na'),
+  share: (r) => share(r, '#na-dl'),
+  toast: (m) => alert(m),
+});
+
 function render() {
+  document.title = (state.page === 'na' ? t('tab_na') + ' · ' : '') + 'SleepyArmor Lite';
+  patch(`<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="logo">${ICON.shield}</span><span>SleepyArmor Lite</span></div>
+    <nav class="tabs">${['lod', 'na'].map((p) => `<a href="${p === 'na' ? '#no-armor' : '#lod'}" class="${p === state.page ? 'on' : ''}" ${p === state.page ? 'aria-current="page"' : ''}>${t('tab_' + p)}</a>`).join('')}</nav>
+    <button id="lang" type="button" class="pill">TH / EN</button>
+  </header>
+  <div id="page-${state.page}" class="page">${state.page === 'na' ? naPage.view() : lodView()}</div>
+  <footer>© 2026 SamSoSleepy · SleepyShop · ${t('licenseShort')} · <a href="https://github.com/samsosleepy2007/Minecraft-bedrock-client-for-roleplay" target="_blank" rel="noopener">${t('source')}</a></footer>
+  </div>`);
+}
+
+function lodView() {
   const s = state.settings;
   const sel = state.armors.filter((a) => state.selected.has(a.key) && isChosen(a));
   const mb = armorGroups(sel).reduce((sum, g) => sum + estimateExtraMB([g.members[0]], settingsFor(s, state.overrides[g.id])), 0);
@@ -339,16 +365,14 @@ function render() {
   const dupIds = new Set(state.duplicates.map((d) => d.identifier));
   const pi = PRESET_KEYS.indexOf(state.preset);
 
-  patch(`
-  <div class="wrap">
-  <header>
-    <div class="top">
-      <div class="brand"><span class="logo">${ICON.shield}</span><span>SleepyArmor Lite</span></div>
-      <button id="lang" type="button" class="pill">TH / EN</button>
-    </div>
-    <div class="hero"><h1>${t('heroTitle')}</h1><p>${t('heroSub')}</p></div>
-  </header>
-
+  const how = `<details id="how" class="card how" ${state.howOpen ? 'open' : ''}>
+    <summary>${t('howto')}${ICON.chev}</summary>
+    <ol><li>${t('android')}</li><li>${t('ios')}</li><li>${t('afterWorld')}</li><li>${t('afterServer')}</li></ol>
+  </details>`;
+  return `
+  <div class="hero"><h1>${t('heroTitle')}</h1><p>${t('heroSub').replace('<br>', '<span class="wideonly"> · </span><br>')}</p></div>
+  <div class="cols">
+  <div class="stackcol">
   <section class="card">
     ${stepHead(1, t('s1n'))}
     <label class="drop ${state.busy ? 'off' : ''}">${ICON.upload}<span class="big">${t('tap')}</span><span class="muted sm">${t('types')}</span>
@@ -357,15 +381,17 @@ function render() {
     ${state.skipped.length ? `<details class="note-box"><summary>${t('skipped')} (${state.skipped.length})${ICON.chev}</summary><ul>${state.skipped.map((x) => `<li>${esc(x.name)} — ${t('reason_' + x.reason)}</li>`).join('')}</ul></details>` : ''}
     ${state.warnings.length ? `<details class="note-box"><summary>${t('warnings')} (${state.warnings.length})${ICON.chev}</summary><ul class="sm">${state.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
   </section>
+  ${how}
+  </div>
 
-  <section class="card">
+  <section class="card col wide">
     ${stepHead(2, t('s2n'), state.armors.length ? `<button id="all" type="button" class="link">${t('selAll')}</button>` : '')}
     ${!state.armors.length ? `<p class="muted sm">${t('none')}</p>` : `
     ${state.duplicates.map((d) => `<div class="dup"><b>${t('dup')}</b> <code>${esc(d.identifier)}</code>${d.keys.map((k) => {
       const a = state.armors.find((x) => x.key === k);
       return `<label class="tgl left"><input type="radio" class="ck round" name="dup-${esc(d.identifier)}" data-dup="${esc(d.identifier)}" value="${esc(k)}" ${state.dupChoice[d.identifier] === k ? 'checked' : ''}><span>${esc(a?.addonName || k)}</span></label>`;
     }).join('')}</div>`).join('')}
-    ${armorGroups(visible).map((g) => {
+    <div class="armors">${armorGroups(visible).map((g) => {
       const a = g.members[0];
       const ov = state.overrides[g.id];
       const chosen = g.members.filter(isChosen);
@@ -388,10 +414,11 @@ function render() {
           <div class="pad"><label class="tgl">${t('custom')}<input type="checkbox" class="ck" data-ov="${esc(g.id)}" ${ov ? 'checked' : ''}></label>
           ${ov ? settingsForm(normalizeSettings({ ...s, ...ov }), g.id) : ''}</div>` : ''}
       </div>`;
-    }).join('')}
+    }).join('')}</div>
     <label class="tgl sm muted">${t('showAll')}<input type="checkbox" class="ck" id="showall" ${state.showAll ? 'checked' : ''}></label>`}
   </section>
 
+  <div class="stackcol">
   <section class="card">
     ${stepHead(3, t('s3n'))}
     <div class="seg" role="radiogroup" aria-label="Preset">
@@ -424,24 +451,22 @@ function render() {
     </details>
   </section>
 
+  <div class="buildbar">
   <button id="build" type="button" class="cta" ${state.busy ? 'disabled' : ''}>${ICON.down}${state.busy ? t('building') : t('buildDl')}${s.debug ? ' (DEBUG)' : ''}</button>
   ${state.result ? `<div id="result" class="card result"><p>${t('done')} <b>${esc(state.result.fileName)}</b> <span class="muted sm">v1.0.${state.result.version} · ${(state.result.blob.size / 1048576).toFixed(2)} MB</span></p>
     <div class="btns"><a id="dl" class="btn" href="${state.result.url}" download="${esc(state.result.fileName)}">${ICON.down}${t('again')}</a>
     <button id="share" type="button" class="btn">${ICON.share}${t('share')}</button></div></div>` : ''}
 
-  <details id="how" class="card how" ${state.howOpen ? 'open' : ''}>
-    <summary>${t('howto')}${ICON.chev}</summary>
-    <ol><li>${t('android')}</li><li>${t('ios')}</li><li>${t('afterWorld')}</li><li>${t('afterServer')}</li></ol>
-  </details>
-
-  <footer>© 2026 SamSoSleepy · SleepyShop · GPL-3.0 · <a href="https://github.com/samsosleepy2007/Minecraft-bedrock-client-for-roleplay" target="_blank" rel="noopener">${t('source')}</a></footer>
-  </div>`);
+  </div>
+  </div>
+  </div>`;
 }
 
 // ---------- events (delegated) ----------
 const app = document.getElementById('app');
 app.addEventListener('change', (e) => {
   const el = e.target;
+  if (state.page === 'na') return void (naPage.onChange(el) && render());
   if (el.id === 'files') return onFiles([...el.files]);
   if (el.id === 'showall') state.showAll = el.checked;
   else if (el.dataset.sel) {
@@ -476,6 +501,7 @@ app.addEventListener('change', (e) => {
 });
 app.addEventListener('input', (e) => {
   const el = e.target;
+  if (el.id === 'na-name') return naPage.onChange(el);
   if (!el.dataset.slider) return;
   const o = SLIDERS.find((x) => x.k === el.dataset.slider);
   const v = Number(el.value);
@@ -497,6 +523,7 @@ app.addEventListener('pointerdown', (e) => {
 window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
 app.addEventListener('toggle', (e) => {
+  naPage.onToggle(e.target);
   if (e.target.id === 'expert') state.expertOpen = e.target.open;
   if (e.target.id === 'adv') state.advOpen = e.target.open;
   if (e.target.id === 'how') state.howOpen = e.target.open;
@@ -513,6 +540,8 @@ app.addEventListener('click', (e) => {
     state.lang = state.lang === 'th' ? 'en' : 'th';
     store.set('lang', state.lang);
     document.documentElement.lang = state.lang;
+  } else if (state.page === 'na') {
+    if (!naPage.onClick(el)) return;
   } else if (el.dataset.preset) {
     const keep = { glowOff: state.settings.glowOff, debug: state.settings.debug, armorStand: state.settings.armorStand, gate: state.settings.gate, fancy: state.settings.fancy };
     state.settings = normalizeSettings({ ...structuredClone(PRESETS[el.dataset.preset]), ...keep });
@@ -528,6 +557,22 @@ app.addEventListener('click', (e) => {
   render();
 });
 
+// files can be dropped anywhere on the page
+for (const type of ['dragover', 'drop']) window.addEventListener(type, (e) => {
+  if (!e.dataTransfer?.types?.includes('Files')) return;
+  e.preventDefault();
+  if (type !== 'drop') return;
+  const files = [...e.dataTransfer.files];
+  if (state.page === 'na') naPage.addFiles(files);
+  else if (!state.busy) onFiles(files);
+});
+window.addEventListener('hashchange', () => {
+  state.page = location.hash === '#no-armor' ? 'na' : 'lod';
+  render();
+  window.scrollTo(0, 0);
+  showNotice();
+});
+
 // a chosen preset always uses its current definition (old saved values may be outdated)
 if (PRESETS[state.preset]) {
   state.settings = normalizeSettings({ ...structuredClone(PRESETS[state.preset]), glowOff: state.settings.glowOff, debug: state.settings.debug, armorStand: state.settings.armorStand, gate: state.settings.gate, fancy: state.settings.fancy });
@@ -538,6 +583,7 @@ render();
 // ---------- first-visit notice: read the install guide (at most once a week) ----------
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 function showNotice() {
+  if (state.page !== 'lod' || $('.modal-wrap')) return;
   const last = Number(store.get('noticeAt', 0)) || 0;
   if (Date.now() - last < WEEK) return;
   const box = document.createElement('div');

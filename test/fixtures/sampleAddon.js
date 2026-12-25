@@ -1,5 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
- * SPDX-License-Identifier: GPL-3.0-only — free software, see LICENSE. */
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 // Test fixture: a tiny self-made armor addon (NOT a real third-party addon).
 import JSZip from 'jszip';
 import { encode } from 'fast-png';

@@ -1,5 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
- * SPDX-License-Identifier: GPL-3.0-only — free software, see LICENSE. */
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 // Renders a Bedrock geometry + texture to a small image (front 3/4 view), like Blockbench.
 import * as THREE from 'three';
 
@@ -160,11 +160,28 @@ function buildModel(def, mat) {
   return root;
 }
 
+/** The picture without its empty border (invisible parts of a model make the frame too big). */
+function trimmed(canvas) {
+  const c = document.createElement('canvas');
+  c.width = c.height = SIZE;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(canvas, 0, 0);
+  const d = g.getImageData(0, 0, SIZE, SIZE).data;
+  let x0 = SIZE, y0 = SIZE, x1 = -1, y1 = -1;
+  for (let i = 0; i < SIZE * SIZE; i++) if (d[i * 4 + 3] > 8) { const x = i % SIZE, y = (i / SIZE) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return canvas;
+  const out = document.createElement('canvas');
+  out.width = x1 - x0 + 1;
+  out.height = y1 - y0 + 1;
+  out.getContext('2d').drawImage(c, -x0, -y0);
+  return out;
+}
+
 /**
  * Render geometry def + PNG bytes → object URL of a PNG snapshot.
  * @returns {Promise<string|null>}
  */
-export async function renderModel(def, pngBytes, { blend = false } = {}) {
+export async function renderModel(def, pngBytes, { blend = false, trim = false } = {}) {
   if (!def) return null;
   let r;
   try {
@@ -194,7 +211,7 @@ export async function renderModel(def, pngBytes, { blend = false } = {}) {
   cam.position.set(center.x, center.y, center.z + 100);
   cam.lookAt(center);
   r.render(scene, cam);
-  const blob = await new Promise((res) => r.domElement.toBlob(res, 'image/png'));
+  const blob = await new Promise((res) => (trim ? trimmed(r.domElement) : r.domElement).toBlob(res, 'image/png'));
   scene.traverse((o) => o.geometry?.dispose());
   mat.dispose();
   tex.dispose();

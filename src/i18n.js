@@ -1,8 +1,11 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
- * SPDX-License-Identifier: GPL-3.0-only — free software, see LICENSE. */
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 
 export const STR = {
   th: {
+    tab_lod: 'ลดภาระเกราะ',
+    tab_na: 'แปลงให้ไม่ใช้เกราะ',
+    licenseShort: 'ใช้ฟรี ห้ามนำไปหารายได้',
     heroTitle: 'เกราะเยอะก็ไม่กระตุก',
     heroSub: 'ใส่ไฟล์เกราะ → กดสร้าง → ลงเกม<br>ทำในเครื่องคุณ ไม่อัปโหลดไฟล์',
     tap: 'แตะเพื่อเลือกไฟล์',
@@ -97,11 +100,14 @@ export const STR = {
     ios: 'iOS: กดปุ่ม "ส่งเข้า Minecraft" แล้วเลือก Minecraft หรือเปิดแอป Files → แตะไฟล์ → Share → Minecraft',
     afterWorld: 'ในโลก: แก้ไขโลก → Resource Packs → เพิ่ม SleepyArmor Lite แล้ววางไว้ "เหนือ" แอดออนเกราะ',
     afterServer: 'ในเซิร์ฟเวอร์: เจ้าของเซิร์ฟใส่ SleepyArmor Lite ใน resource packs ของเซิร์ฟ แล้ววางไว้ "เหนือ" แอดออนเกราะ',
-    footer: 'SleepyArmor Lite © 2026 SamSoSleepy (SleepyShop) — Open source ภายใต้ GPL-3.0 ใช้ฟรีทุกคน',
+    footer: 'SleepyArmor Lite © 2026 SamSoSleepy (SleepyShop) — ใช้ฟรี ห้ามนำไปหารายได้',
     source: 'ซอร์สโค้ด',
     warnings: 'คำเตือน',
   },
   en: {
+    tab_lod: 'Lighter Armor',
+    tab_na: 'No-Armor Outfits',
+    licenseShort: 'Free for noncommercial use',
     heroTitle: 'Lots of armor, no lag',
     heroSub: 'Add armor files → build → import<br>Runs on your device, nothing is uploaded',
     tap: 'Tap to choose files',
@@ -196,7 +202,7 @@ export const STR = {
     ios: 'iOS: tap "Send to Minecraft" and choose Minecraft, or open Files → tap the file → Share → Minecraft',
     afterWorld: 'In a world: edit the world → Resource Packs → add SleepyArmor Lite ABOVE the armor add-on',
     afterServer: 'On a server: the server owner adds SleepyArmor Lite to the server resource packs, ABOVE the armor add-on',
-    footer: 'SleepyArmor Lite © 2026 SamSoSleepy (SleepyShop) — Open source under GPL-3.0, free for everyone',
+    footer: 'SleepyArmor Lite © 2026 SamSoSleepy (SleepyShop) — Free for noncommercial use',
     source: 'Source code',
     warnings: 'Warnings',
   },

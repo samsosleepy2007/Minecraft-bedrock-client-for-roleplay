@@ -1,5 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
- * SPDX-License-Identifier: GPL-3.0-only — free software, see LICENSE. */
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import JSZip from 'jszip';
 import { toJson } from './json.js';
 import { transformPreAnimation, transformAnimate, lodLine, lodLineGraphics } from './molang.js';
@@ -138,7 +138,7 @@ export function makeManifest(s, packState, count) {
   const description = [
     `§l§bSleepy§dArmor §fLite§r §7by §6Sleepy§eShop §8(SamSoSleepy)`,
     `§aLOD §f${t} §7blocks${hide} §8| §f${count} §7armor`,
-    `§eFree & open source §7(GPL-3.0) §8- §7keep the SleepyShop credit; modified versions must stay GPL-3.0.`,
+    `§eFree, noncommercial use only §7(PolyForm Noncommercial 1.0.0) §8- §7keep the SleepyShop credit.`,
     `§7Armor models/textures belong to their original creators. Personal use; keep the original add-on installed and put this pack §fABOVE§7 it.`,
     ...(s.gate === 'graphics'
       ? [`§bSimple graphics§7: LOD above · §bFancy§7: ${s.fancy.lodCount ? `LOD §f${thresholds(fancyProfile(s), false).join('/')}§7 blocks${s.fancy.hide.enabled ? `, hide §f${s.fancy.hide.distance}` : ''}` : '§ffull quality'}`]
@@ -155,7 +155,7 @@ export function makeManifest(s, packState, count) {
       min_engine_version: [1, 21, 0],
     },
     modules: [{ type: 'resources', uuid: packState.moduleUuid, version: v }],
-    metadata: { authors: ['SamSoSleepy'], license: 'GPL-3.0-only', url: 'https://github.com/samsosleepy2007/Minecraft-bedrock-client-for-roleplay' },
+    metadata: { authors: ['SamSoSleepy'], license: 'PolyForm-Noncommercial-1.0.0', url: 'https://github.com/samsosleepy2007/Minecraft-bedrock-client-for-roleplay' },
   };
 }
 

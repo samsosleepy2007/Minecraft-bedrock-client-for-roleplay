@@ -1,10 +1,18 @@
 # SleepyArmor Lite
 
-โดย **SamSoSleepy** (ร้าน SleepyShop) — open source ภายใต้ GPL-3.0 ใช้ฟรีทุกคน
+โดย **SamSoSleepy** (ร้าน SleepyShop) — เปิดซอร์สโค้ด ใช้ฟรี แก้ไขและแจกต่อได้ แต่ห้ามนำไปหารายได้ (PolyForm Noncommercial 1.0.0)
 
 🌐 **เว็บ:** https://samsosleepy2007.github.io/Minecraft-bedrock-client-for-roleplay/
 
-เว็บนี้สร้าง Resource Pack (`.mcpack`) ที่ช่วยลดภาระการเรนเดอร์เกราะแอดออน (custom armor attachables) ใน Minecraft Bedrock ตามระยะห่างจากกล้อง:
+เว็บมี 2 หน้า
+- **ลดภาระเกราะ** — ลดภาระการเรนเดอร์เกราะแอดออนตามระยะ
+- **แปลงให้ไม่ใช้เกราะ** — แปลงแอดออนชุดให้ใส่ได้โดยไม่ใช้ช่องเกราะ
+
+ทำงานในเบราว์เซอร์ทั้งหมด **ไม่อัปโหลดไฟล์ใด ๆ**
+
+# หน้า ลดภาระเกราะ
+
+หน้านี้สร้าง Resource Pack (`.mcpack`) ที่ช่วยลดภาระการเรนเดอร์เกราะแอดออน (custom armor attachables) ใน Minecraft Bedrock ตามระยะห่างจากกล้อง:
 ลดความละเอียด texture / ลด cube / ปิดฟิสิกส์ / ซ่อนเกราะเมื่ออยู่ไกล
 **ไม่แก้ตัวเกม** และ **ไม่อัปโหลดไฟล์ใด ๆ** — ทุกอย่างประมวลผลในเบราว์เซอร์ของคุณ
 
@@ -36,6 +44,25 @@
 **Simple** = ใช้ระบบลด, **Fancy** = เห็นเต็ม (ทดสอบในเกมแล้วว่า `q.graphics_mode_is_any` ใช้ใน attachable ได้;
 `q.client_max_render_distance` และ `q.client_memory_tier` ทดสอบแล้วไม่ทำงาน)
 
+# หน้า แปลงให้ไม่ใช้เกราะ
+
+ใส่แอดออนชุดได้หลายไฟล์ ได้แพ็กเดียว (`.mcaddon`) ที่เลือกชุดจากเมนูในเกม ช่องเกราะว่างไว้ใส่เกราะจริง
+
+1. ใส่ไฟล์ `.mcaddon` / `.mcpack` / `.zip` (หลายไฟล์ได้)
+2. ติ๊กชุดที่ต้องการ ปรับชื่อ หมวด (หัว / ชุด) และการซ่อนสกินได้รายชุด
+3. ดูผลตรวจ: รวมได้ / อาจเพี้ยน / รวมไม่ได้ พร้อมเหตุผล แล้วกด **แปลงชุด**
+4. เปิดไฟล์ด้วย Minecraft → เปิดทั้ง Behavior Pack และ Resource Pack ในโลก → กดใช้ไอเทมไม้แขวนเสื้อ
+
+ข้อควรรู้
+- แพ็กนี้ต้องอยู่ **บนสุด** ในรายการ Resource Pack เพราะมีไฟล์ `player.entity.json`
+- แอดออนอื่นที่แก้ `player.entity.json` ให้ใส่มาในหน้านี้ด้วย เว็บจะรวมให้ แล้วลงแอดออนนั้นไว้ใต้แพ็กนี้
+- ถ้ายังทับกันอยู่ เปิด "โหมดใส่ช่องเกราะ" ในตั้งค่าของเมนู
+- สคริปต์เดิม (สกิล เมนู) เอฟเฟกต์ และเสียงไม่ได้ย้ายมาด้วย
+- ไม่เปิดไฟล์ที่เข้ารหัส หรือไฟล์ที่เจ้าของสงวนสิทธิ์ห้ามดัดแปลง
+- โมเดลเป็นของผู้สร้างเดิม **ขออนุญาตก่อนแจกหรือนำขึ้นเซิร์ฟเวอร์**
+
+# อื่น ๆ
+
 ## เปิด GitHub Pages (ทำครั้งเดียว ทำบนมือถือได้)
 1. เปิด repo ใน browser มือถือ (ถ้าแอป GitHub ไม่มีเมนูนี้ ให้กด "Desktop site" ในเมนู browser)
 2. **Settings** → **Pages**
@@ -53,8 +80,11 @@ npm run pages # build + copy to repo root (index.html, assets/) — run before e
 ```
 - `web/index.html` ซอร์สหน้าเว็บ · `index.html` + `assets/` ที่ root = เว็บที่ build แล้ว (ใช้ได้ทั้ง Source แบบ GitHub Actions และ Deploy from branch)
 - `src/core/` ตัวประมวลผล pack (scanner, molang, geometry, texture, builder, settings)
+- `src/noarmor/` หน้าแปลงให้ไม่ใช้เกราะ (read อ่านไฟล์, convert แปลงชุด, player รวม player.entity.json, script เมนูในเกม, pack, page หน้าเว็บ)
 - `src/worker.js` ประมวลผลใน Web Worker · `src/main.js` UI · `test/` unit test + fixture เกราะตัวอย่าง
 
 ## License
-Copyright (C) 2026 SamSoSleepy — [GPL-3.0](LICENSE) ดู [NOTICE.txt](NOTICE.txt)
-แก้ไข/แจกต่อได้ แต่ต้องเปิดซอร์สภายใต้ GPL-3.0 และคงชื่อผู้สร้างไว้
+Copyright (C) 2026 SamSoSleepy — [PolyForm Noncommercial 1.0.0](LICENSE) ดู [NOTICE.txt](NOTICE.txt)
+- ใช้ แก้ไข และแจกต่อได้ฟรี โดยคงชื่อผู้สร้างและไฟล์ licence ไว้
+- ห้ามนำไปหารายได้
+- เวอร์ชันก่อนหน้านี้ที่เผยแพร่ภายใต้ GPL-3.0 ยังใช้ตาม GPL-3.0 ได้เหมือนเดิม

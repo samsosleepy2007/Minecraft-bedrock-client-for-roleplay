@@ -1,5 +1,5 @@
 /*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
- * SPDX-License-Identifier: GPL-3.0-only — free software, see LICENSE. */
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
 import {
@@ -198,13 +198,13 @@ describe('scan + build (fixture)', () => {
     // every JSON file is strictly valid JSON
     for (const n of names.filter((n) => n.endsWith('.json'))) JSON.parse(await z.file(n).async('string'));
     expect(names).toContain('LICENSE.txt');
-    expect(await z.file('LICENSE.txt').async('string')).toMatch(/GNU GENERAL PUBLIC LICENSE/);
+    expect(await z.file('LICENSE.txt').async('string')).toMatch(/PolyForm Noncommercial License 1\.0\.0/);
 
     const m = JSON.parse(await z.file('manifest.json').async('string'));
     expect(m.header.min_engine_version).toEqual([1, 21, 0]);
     expect(m.metadata.authors).toEqual(['SamSoSleepy']);
     expect(m.header.description).toMatch(/SleepyShop/);
-    expect(m.header.description).toMatch(/GPL-3\.0/);
+    expect(m.header.description).toMatch(/noncommercial/i);
     expect(m.header.name.replace(/§./g, '')).toBe('SleepyArmor Lite - 2 Armor');
     expect(pngSize(await z.file('pack_icon.png').async('uint8array'))).toEqual({ width: 64, height: 64 });
     expect(m.header.description).toMatch(/8\/16\/32/);

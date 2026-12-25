@@ -1,18 +1,27 @@
 SleepyArmor Lite
-Copyright (C) 2026 SamSoSleepy (SleepyShop)
+Required Notice: Copyright (C) 2026 SamSoSleepy (SleepyShop) (https://github.com/samsosleepy2007/Minecraft-bedrock-client-for-roleplay)
 
-[ภาษาไทย]
-โปรแกรมนี้เป็นซอฟต์แวร์เสรี (open source) ใช้งานได้ฟรีทุกคน
-คุณสามารถแจกจ่ายต่อและ/หรือแก้ไขได้ภายใต้เงื่อนไขของ GNU General Public License
-เวอร์ชัน 3 (GPL-3.0) — หากแก้ไขแล้วนำไปแจกจ่าย ต้องเปิดซอร์สโค้ดภายใต้ GPL-3.0 เช่นกัน
-และต้องคงชื่อผู้สร้าง (SamSoSleepy) และประกาศลิขสิทธิ์นี้ไว้
-โปรแกรมนี้ให้มา "ตามสภาพ" โดยไม่มีการรับประกันใด ๆ ดูรายละเอียดในไฟล์ LICENSE
+[ภาษาไทย] สรุปแบบอ่านง่าย (ตัวสัญญาจริงคือไฟล์ LICENSE)
+ใช้สัญญา PolyForm Noncommercial License 1.0.0
+- ใช้ฟรี แก้ไข ดัดแปลง และแจกต่อได้
+- ห้ามนำไปหารายได้ทุกรูปแบบ เช่น ขายตัวเว็บ ขายโค้ด หรือใช้ในบริการที่เก็บเงิน
+- ต้องคงชื่อผู้สร้าง (SamSoSleepy) และแนบสัญญานี้ไปด้วยเมื่อแจกต่อ
+- ให้มา "ตามสภาพ" ไม่มีการรับประกันใด ๆ
+- อยากใช้เชิงพาณิชย์ ต้องขออนุญาต SamSoSleepy ก่อน
 
-[English]
-This program is free software: you can redistribute it and/or modify it under
-the terms of the GNU General Public License version 3 (GPL-3.0).
-This program is distributed in the hope that it will be useful, but WITHOUT ANY
-WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
-PARTICULAR PURPOSE. See the LICENSE file for details.
+[English] Plain summary (the LICENSE file is the actual agreement)
+Licensed under the PolyForm Noncommercial License 1.0.0
+- Free to use, change and share.
+- No commercial use of any kind.
+- Keep the creator's name (SamSoSleepy) and pass these terms on with every copy.
+- Provided as is, without any warranty.
+- For commercial use, ask SamSoSleepy first.
+
+Not covered by this license
+- Versions published before this change stay available under GPL-3.0.
+- src/noarmor/vanilla-player.js holds the game's own player definition
+  (Mojang/bedrock-samples), (C) Mojang AB, under the Minecraft EULA.
+- Bundled libraries (jszip, fast-png, morphdom, three) keep their own licenses.
+- Armor models, textures and animations in add-ons belong to their creators.
 
 Source: https://github.com/samsosleepy2007/Minecraft-bedrock-client-for-roleplay
