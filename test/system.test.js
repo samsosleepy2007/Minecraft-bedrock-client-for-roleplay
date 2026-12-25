@@ -65,21 +65,64 @@ describe('commands that look for armor', () => {
   });
 });
 
-describe('one menu item in the game', () => {
-  const cat = (m) => J(m.files[`${m.t}_BP/items/menu.json`])['minecraft:item'].description.menu_category.category;
-  const bags = async (m) => { const g = game(m.files, { major: 1 }), p = g.newPlayer('Ann'); await g.spawn(p); return p.bag.map((i) => i.typeId).filter((x) => x === `${m.t}:menu`).length; };
-  it('an add-on that dresses from its own menu needs no second one', async () => {
-    const m = await make();
-    expect([m.r.system.menu, m.ownMenu, cat(m), await bags(m)]).toEqual([true, false, 'none', 0]);
+const handed = async (m) => { const g = game(m.files, { major: 1 }), p = g.newPlayer('Ann'); await g.spawn(p); for (let i = 0; i < 3; i++) await g.tick(); return p.bag.map((i) => i.typeId.replace(m.t, 'x')); };
+const listed = (m) => Object.entries(m.files).filter(([p]) => p.startsWith(`${m.t}_BP/items/`)).map(([, d]) => J(d)['minecraft:item'].description).filter((d) => d.menu_category.category !== 'none').map((d) => d.identifier.replace(m.t, 'x')).sort();
+const items = (m) => m.items.map((x) => [x.menu, x.name, x.id.replace(m.t, 'x')]);
+const QUIET = `import { world } from "@minecraft/server";
+world.afterEvents.playerSpawn.subscribe(() => {});
+`;
+const GIVES = `import { world, system, ItemStack } from "@minecraft/server";
+world.afterEvents.playerSpawn.subscribe((ev) => { if (ev.player.name === "Ann") system.runTimeout(() => ev.player.getComponent("minecraft:inventory").container.addItem(new ItemStack("t:coat_head", 1)), 40); });
+system.runInterval(() => { for (const p of world.getPlayers()) if (p.getComponent("minecraft:equippable").getEquipment("Head")?.typeId === "t:coat_head") p.runCommand("effect @s speed"); }, 10);
+`;
+const twoLooks = () => { const f = coatFiles(), d = structuredClone(f['RP/attachables/coat_head.json'] || Object.entries(f).find(([p]) => /attachables\//.test(p))[1]); d['minecraft:attachable'].description.identifier = 't:cape'; d['minecraft:attachable'].description.textures.default = 'textures/t/alt'; f['RP/attachables/cape.json'] = d; f['BP/items/cape.json'] = { format_version: '1.20.50', 'minecraft:item': { description: { identifier: 't:cape' }, components: { 'minecraft:display_name': { value: 'Cape' }, 'minecraft:wearable': { slot: 'slot.armor.chest' } } } }; return f; };
+
+describe('what a player holds to get dressed', () => {
+  it('one outfit without a menu: an item that puts it on and takes it off, no menu', async () => {
+    const m = await make({ files: hairFiles(), more: [] }), g = game(m.files, { major: 1 }), p = g.newPlayer('Ann'), it = m.items[0].id, on = () => Object.keys(p.V).filter((k) => p.V[k]).length;
+    expect([m.items.length, m.items[0].menu, listed(m), await handed(m)]).toEqual([1, false, [it.replace(m.t, 'x')], []]);
+    expect(await g.use(/^na[^_]+_BP/, p, it)).toEqual([]); expect(on()).toBe(1);
+    await g.use(/^na[^_]+_BP/, p, it); expect(on()).toBe(0);
   });
-  it('ours stays when asked for, when the systems stay behind, or when one outfit has no menu', async () => {
-    for (const o of [{ oneMenu: true }, { system: false }, { more: [hairFiles()] }]) { const m = await make(o); expect([m.ownMenu, cat(m), await bags(m)]).toEqual([true, 'equipment', 1]); }
+  it('two add-ons with one outfit each: two items, wearing one takes the other off', async () => {
+    const m = await make({ files: coatFiles(), more: [hairFiles()] }), g = game(m.files, { major: 1 }), p = g.newPlayer('Ann'), on = () => Object.keys(p.V).filter((k) => p.V[k]).map((k) => k.split('_').pop()).join();
+    expect([m.items.map((x) => [x.menu, x.name]), listed(m), await handed(m)]).toEqual([[[false, 'Coat'], [false, 'Hair']], [m.items[1].id.replace(m.t, 'x')], []]);
+    await g.use(/^na[^_]+_BP/, p, m.items[0].id); expect(on()).toBe('show1');
+    await g.use(/^na[^_]+_BP/, p, m.items[1].id); expect(on()).toBe('show2');
+  });
+  it('several outfits in one add-on: a menu of its own with only those, handed to nobody', async () => {
+    const m = await make({ files: twoLooks(), more: [hairFiles()] }), g = game(m.files, { major: 1 }), p = g.newPlayer('Ann');
+    expect([m.items.map((x) => [x.menu, x.name]), listed(m).length, await handed(m)]).toEqual([[[true, 'coat'], [false, 'Hair']], 2, []]);
+    expect((await g.use(/^na[^_]+_BP/, p, m.items[0].id, 'x'))[0].b).toEqual(['Settings', '§cTake off', 'Coat', 'Cape']);
+    expect((await g.use(/^na[^_]+_BP/, p, `${m.t}:menu`, 'x'))[0].b).toEqual(['Settings', '§cTake off', 'Coat', 'Cape', 'Hair']);
+  });
+  it('an add-on with its own menu gets nothing new', async () => {
+    const m = await make();
+    expect([m.r.system.menu, m.items, listed(m), await handed(m)]).toEqual([true, [], [], []]);
+  });
+  it('one menu for everything only when asked for, and nobody is handed it', async () => {
+    const m = await make({ more: [hairFiles()], oneMenu: true });
+    expect([items(m), listed(m), await handed(m)]).toEqual([[[true, 'Test', 'x:menu']], ['x:menu'], []]);
   });
   it('scripts that do not dress anyone, or show no menu, are not a menu', async () => {
     const a = addon(), b = addon();
     a['BP/scripts/main.js'] = SKILL.replace(/setEquipment/g, 'getEquipment');
     b['BP/manifest.json'] = b['BP/manifest.json'].replace(/,\{"module_name":"@minecraft\/server-ui"[^}]*\}/, '');
-    for (const files of [a, b]) { const m = await make({ files }); expect([m.r.system.menu, m.ownMenu]).toEqual([false, true]); }
+    for (const files of [a, b]) { const m = await make({ files }); expect([m.r.system.menu, items(m)]).toEqual([false, [[false, 'Coat', 't:coat_head']]]); }
+  });
+  it('a script that hands out the armor itself: only its people get it, and using it dresses without an armor slot', async () => {
+    const files = addon(); files['BP/scripts/main.js'] = GIVES;
+    const m = await make({ files }), g = game(m.files, { major: 1 }), ann = g.newPlayer('Ann'), bob = g.newPlayer('Bob');
+    await g.spawn(ann); await g.spawn(bob);
+    expect([ann.bag.map((i) => i.typeId), bob.bag, listed(m)]).toEqual([['t:coat_head'], [], []]);
+    expect(J(m.files[`${m.t}_1_BP/items/coat_head.json`])['minecraft:item'].components['minecraft:wearable']).toBeUndefined();
+    await g.use(/^na[^_]+_BP/, ann, 't:coat_head'); g.state.effects.length = 0; await g.tick();
+    expect([Object.values(ann.V).filter(Boolean).length, ann.worn, g.state.effects.includes('Ann speed')]).toEqual([1, {}, true]);
+    await g.use(/^na[^_]+_BP/, ann, 't:coat_head'); expect(Object.values(ann.V).filter(Boolean).length).toBe(0);
+  });
+  it('a script that hands out nothing: still nothing', async () => {
+    const files = addon(); files['BP/scripts/main.js'] = QUIET;
+    expect(await handed(await make({ files }))).toEqual([]);
   });
 });
 
@@ -100,25 +143,24 @@ describe('an add-on whose script is only a dressing menu', () => {
   const world = async (m) => { const g = game(m.files, { major: 1 }), menu = `${m.t}:menu`, p = {}; for (const n of ['Ann', 'Bob']) { p[n] = g.newPlayer(n); await g.spawn(p[n]); } return { g, menu, ...p, use: (who, ...a) => g.use(/^na[^_]+_BP/, who, menu, ...a), on: (who) => Object.keys(who.V).filter((k) => who.V[k]).map((k) => k.split('_').pop()).join(), given: (who) => who.bag.filter((i) => i.typeId === menu).length }; };
   it('alone: its own menu stays', async () => {
     const m = await make({ files: locked() });
-    expect([m.r.system.only, m.ownMenu, dirs(m)]).toEqual([true, false, 4]);
+    expect([m.r.system.only, m.items, dirs(m)]).toEqual([true, [], 4]);
   });
-  it('with others: every add-on keeps its own menu, the coat hanger is for the rest', async () => {
-    const m = await make({ files: locked(), more: [hairFiles()] }), w = await world(m), rows = async (who) => (await w.use(who, 'x'))[0].b;
-    expect([m.ownMenu, m.carried.length, dirs(m), w.given(w.Ann), w.given(w.Bob)]).toEqual([true, 2, 4, 1, 1]);
-    expect([await rows(w.Ann), await rows(w.Bob)]).toEqual([['Settings', '§cTake off', 'Hair'], ['Settings', '§cTake off', 'Hair']]);
+  it('with others: every add-on keeps its own way of dressing', async () => {
+    const m = await make({ files: locked(), more: [hairFiles()] }), w = await world(m), hair = m.items[0].id;
+    expect([m.items.map((x) => [x.menu, x.name]), m.carried.length, dirs(m), w.given(w.Ann), w.given(w.Bob)]).toEqual([[[false, 'Hair']], 2, 4, 0, 0]);
     await w.g.use(/_1_BP/, w.Ann, 't:ui'); expect(w.on(w.Ann)).toBe('show1');
-    await w.use(w.Ann, 'Hair'); expect(w.on(w.Ann)).toBe('show2');
+    await w.g.use(/^na[^_]+_BP/, w.Ann, hair); expect(w.on(w.Ann)).toBe('show2');
     await w.g.use(/_1_BP/, w.Ann, 't:ui'); expect(w.on(w.Ann)).toBe('show1');
-    await w.use(w.Ann, 'Take off'); expect(w.on(w.Ann)).toBe('');
     await w.g.use(/_1_BP/, w.Bob, 't:ui'); expect(w.on(w.Bob)).toBe('');
   });
-  it('a category holding only outfits with their own menu is left out', async () => {
-    const m = await make({ files: locked(), more: [hairFiles()], moreKind: 'head' }), w = await world(m);
-    expect((await w.use(w.Ann, 'x'))[0].b).toEqual(['Settings', '§cTake off', 'Hair']);
+  it('left behind: its item works for its people only, and says so to others', async () => {
+    const m = await make({ files: locked(), system: false }), w = await world(m), it = m.items[0].id;
+    await w.g.use(/_BP/, w.Ann, it); await w.g.use(/_BP/, w.Bob, it);
+    expect([w.on(w.Ann), w.on(w.Bob), w.Bob.msgs]).toEqual(['show1', '', ['§cOnly certain players may wear Coat']]);
   });
   it('asked to be one menu: one pair of packs, and only its people may wear it', async () => {
     const m = await make({ files: locked(), more: [hairFiles()], oneMenu: true }), w = await world(m);
-    expect([m.ownMenu, m.carried, dirs(m), w.given(w.Ann), w.given(w.Bob)]).toEqual([true, [], 2, 1, 1]);
+    expect([m.carried, dirs(m), w.given(w.Ann), w.given(w.Bob)]).toEqual([[], 2, 0, 0]);
     await w.use(w.Ann, 'Coat'); expect(w.on(w.Ann)).toBe('show1');
     expect([(await w.use(w.Bob, 'Coat')).map((f) => f.b), w.on(w.Bob)]).toEqual([[['Settings', '§cTake off', 'Hair']], '']);
     await w.use(w.Bob, 'Hair'); expect(w.on(w.Bob)).toBe('show2');
@@ -129,9 +171,6 @@ describe('an add-on whose script is only a dressing menu', () => {
     for (let i = 0; i < 4; i++) await w.g.tick();
     expect([!!w.Bob.worn.Head, !!w.Ann.worn.Head]).toEqual([false, true]);
   });
-  it('the menu asked for instead of its own, or its systems left behind: still only its people', async () => {
-    for (const o of [{ oneMenu: true }, { system: false }]) { const m = await make({ files: locked(), ...o }), w = await world(m); expect([m.ownMenu, dirs(m), w.given(w.Ann), w.given(w.Bob)]).toEqual([true, 2, 1, 0]); }
-  });
   it('anything more than dressing comes along whole', async () => {
     for (const files of [locked({ effects: [{ id: 'speed' }] }), locked({ ng: { head: 't:x' } }), locked({}, '\nworld.afterEvents.entityHitEntity.subscribe(()=>{});'), locked({}, '\nconst WEAPONS=[];'), { ...locked(), 'BP/scripts/skill.js': 'export {};' }]) {
       const m = await make({ files, more: [hairFiles()], oneMenu: true });
@@ -141,11 +180,11 @@ describe('an add-on whose script is only a dressing menu', () => {
   });
   it('a category with nothing for this player is not shown', async () => {
     const m = await make({ files: locked(), more: [hairFiles()], oneMenu: true, moreKind: 'head' }), w = await world(m), first = async (who) => (await w.use(who, 'x'))[0].b;
-    expect([await first(w.Ann), await first(w.Bob)]).toEqual([['Settings', '§cTake off', 'Heads', 'Outfits'], ['Settings', '§cTake off', 'Heads']]);
+    expect([await first(w.Ann), await first(w.Bob)]).toEqual([['Settings', '§cTake off', 'Heads', 'Outfits'], ['Settings', '§cTake off', 'Hair']]);
   });
   it('no list, nothing about it in the menu', async () => {
     const m = await make({ files: locked({ lock: false }), more: [hairFiles()], oneMenu: true });
-    expect(m.files[`${m.t}_BP/scripts/main.js`]).not.toMatch(/allowed|may\(/);
+    expect(m.files[`${m.t}_BP/scripts/main.js`]).not.toMatch(/"allowed"|may\(/);
   });
 });
 

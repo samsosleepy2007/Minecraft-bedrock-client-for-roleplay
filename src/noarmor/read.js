@@ -150,7 +150,9 @@ export async function readAddon(name, data) {
     res.outfits.push(o);
   }
   res.system = res.outfits.length ? readSystem(files, lang) : null;
-  for (const o of res.outfits) o.system = res.system;
+  const titles = [];
+  for (const [p, b] of files) if (/(^|\/)manifest\.json$/i.test(p)) { try { const n = parseBedrockJson(dec.decode(b)).header?.name, t = String(lang[n] || n || '').replace(/§./g, '').trim(); if (t && !/^pack\.name$/i.test(t)) titles.push(t); } catch { } }
+  for (const o of res.outfits) { o.system = res.system; o.addon = titles[0] || name.replace(/\.\w+$/, ''); }
   if (script && !res.system?.has.includes('script')) note('script');
   if (!res.outfits.length && !res.player) note(atts.size ? 'no_outfit' : 'no_attachables');
   return res;

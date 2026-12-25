@@ -222,7 +222,7 @@ describe('the pack', () => {
     expect(b.files[`${t}_RP/README.txt`]).not.toMatch(/- Hair/);
     const topped = Object.keys(b.files).filter((p) => /\.json$/.test(p) && b.files[p].startsWith('/*\n' + HEAD));
     expect(topped).toContain(`${t}_RP/animations/${t}/2/0.json`);
-    expect(topped.filter((p) => /\/items\/|\/attachables\//.test(p)).length).toBe(8);
+    expect(topped.filter((p) => /\/items\/|\/attachables\//.test(p)).length).toBe(9);
     expect(topped.filter((p) => /render_controllers|player\.entity|arms\.geo|manifest|\/set\.json|\/1\//.test(p))).toEqual([]);
     expect(JSON.stringify(b.files)).not.toMatch(/SECRET/);
     expect(audit(Object.fromEntries(Object.entries(b.files).map(([p, d]) => [p, /\.json$/.test(p) ? d.replace(/^\/\*[\s\S]*?\*\/\n/, '') : d])), t)).toEqual([]);
@@ -343,10 +343,10 @@ describe('the menu in the game', () => {
     for (let i = 0; i < 9; i++) w.tick();
     expect(w.sent.length).toBe(3);
   });
-  it('the menu item is given once', async () => {
+  it('nobody is handed the menu item', async () => {
     const { w } = await start();
     w.spawn(w.bob); w.spawn(w.bob);
-    expect(w.bob.bag.map((i) => i.typeId)).toEqual([w.menu]);
+    expect(w.bob.bag).toEqual([]);
   });
   it('one kind only: no categories · Thai', async () => {
     const hair = (await read(hairFiles())).outfits[0], b = await build([pick(hair, { name: 'ผม "ยาว"' })], [], { lang: 'th', packName: 'ตู้ของฉัน' }), w = world(b.files);
