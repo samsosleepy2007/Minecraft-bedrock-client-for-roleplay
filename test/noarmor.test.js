@@ -309,5 +309,6 @@ describe('the menu in the game', () => {
     expect(await w.go('ผม "ยาว"')).toBe('show1');
     expect(w.forms[0].t).toBe('ตู้ของฉัน');
     expect(b.fileName).toBe('ตู้ของฉัน.mcaddon');
+    expect(['RP', 'BP'].map((k) => J(b.files, new RegExp(`_${k}/manifest`)).header.name)).toEqual(['[เอาไว้เหนือแอดออนหัว/ชุด/ฟิก] ตู้ของฉัน', 'ตู้ของฉัน']);
   });
 });

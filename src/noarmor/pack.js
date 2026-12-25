@@ -75,15 +75,15 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
   if (pl.seeThrough) put(RP + pl.seeThrough, encodePng({ width: 64, height: 64, data: new Uint8ClampedArray(64 * 64 * 4) }));
 
   put(`${BP}items/menu.json`, toJson({ format_version: '1.21.10', 'minecraft:item': { description: { identifier: menuItem, menu_category: { category: 'equipment' } }, components: { 'minecraft:icon': `${token}_menu`, 'minecraft:max_stack_size': 1, 'minecraft:display_name': { value: name } } } }));
-  put(`${BP}scripts/main.js`, menuScript(list, { token, menuItem, cats: withCats ? cats.map((k) => text[k]) : [], text: { ...text, title: name, desc: undefined, item: undefined, carried: undefined }, bridge: list.some((o) => o.old) }));
+  put(`${BP}scripts/main.js`, menuScript(list, { token, menuItem, cats: withCats ? cats.map((k) => text[k]) : [], text: { ...text, title: name, desc: undefined, item: undefined, carried: undefined, onTop: undefined }, bridge: list.some((o) => o.old) }));
   put(`${RP}textures/item_texture.json`, toJson({ resource_pack_name: token, texture_name: 'atlas.items', texture_data: itemTex }));
   put(`${RP}textures/${token}/menu.png`, hangerIcon(32));
   for (const [p, d] of icons) put(RP + p, d);
 
-  const v = [1, 0, st.version], header = (id) => ({ name, description: fill(text.desc, picks.length), uuid: id, version: v, min_engine_version: [1, 21, 10] });
+  const v = [1, 0, st.version], header = (id, label = name) => ({ name: label, description: fill(text.desc, picks.length), uuid: id, version: v, min_engine_version: [1, 21, 10] });
   const from = [...new Set(picks.map((p) => p.outfit.from).concat(players.map((p) => p.from)))], carried = [], icon = hangerIcon(128);
   put(`${BP}manifest.json`, toJson({ format_version: 2, header: header(st.bp), modules: [{ type: 'data', uuid: st.data, version: v }, { type: 'script', language: 'javascript', uuid: st.script, version: v, entry: 'scripts/main.js' }], dependencies: [{ uuid: st.rp, version: v }, { module_name: '@minecraft/server', version: '1.10.0' }, { module_name: '@minecraft/server-ui', version: '1.2.0' }] }));
-  put(`${RP}manifest.json`, toJson({ format_version: 2, header: header(st.rp), modules: [{ type: 'resources', uuid: st.res, version: v }], dependencies: [{ uuid: st.bp, version: v }] }));
+  put(`${RP}manifest.json`, toJson({ format_version: 2, header: header(st.rp, `${text.onTop} ${name}`), modules: [{ type: 'resources', uuid: st.res, version: v }], dependencies: [{ uuid: st.bp, version: v }] }));
   for (const [i, [sys, x]] of [...systems].entries()) {
     const r = carrySystem(sys, x.suits, { token, n: i + 1, ids: (st.old ||= {}), version: v, label: text.carried });
     for (const [path, d] of r.files) put(path, d);

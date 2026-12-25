@@ -3,7 +3,7 @@
 
 export const GAME_TEXT = {
   th: {
-    carried: '[ระบบเดิม]', title: 'ตู้เสื้อผ้า', item: 'ตู้เสื้อผ้า', head: 'หัว', outfit: 'ชุด', settings: 'ตั้งค่า', off: 'ถอดออก', back: 'กลับ', offAll: 'ถอดทั้งหมด',
+    carried: '[ระบบเดิม]', onTop: '[เอาไว้เหนือแอดออนหัว/ชุด/ฟิก]', title: 'ตู้เสื้อผ้า', item: 'ตู้เสื้อผ้า', head: 'หัว', outfit: 'ชุด', settings: 'ตั้งค่า', off: 'ถอดออก', back: 'กลับ', offAll: 'ถอดทั้งหมด',
     choose: 'เลือกชุดที่ต้องการใส่', chooseCat: 'เลือกหมวดหมู่', chooseOff: 'เลือกชุดที่จะถอด', on: 'ใส่อยู่',
     stackLine: 'ใส่ซ้อนกัน: ', yes: 'เปิด', no: 'ปิด', modeLine: 'โหมด: ใส่ช่องเกราะ',
     stack: 'ใส่ซ้อนกันได้ (หลายชิ้นพร้อมกัน)', armor: 'โหมดใส่ช่องเกราะ\n§7ใช้ตอนชุดทับกับแอดออนอื่นจริง ๆ (ชุดไม่ขึ้นหรือแสดงผิด)\nโหมดนี้ซ่อนสกินไม่ได้',
@@ -13,7 +13,7 @@ export const GAME_TEXT = {
     desc: 'รวม {0} ชุด ใส่ได้โดยไม่ใช้ช่องเกราะ\nแปลงด้วย SleepyArmor Lite · โมเดลเป็นของผู้สร้างเดิม ขออนุญาตก่อนแจกต่อ',
   },
   en: {
-    carried: '[Original]', title: 'Wardrobe', item: 'Wardrobe', head: 'Heads', outfit: 'Outfits', settings: 'Settings', off: 'Take off', back: 'Back', offAll: 'Take off everything',
+    carried: '[Original]', onTop: '[Keep above head/outfit/physics add-ons]', title: 'Wardrobe', item: 'Wardrobe', head: 'Heads', outfit: 'Outfits', settings: 'Settings', off: 'Take off', back: 'Back', offAll: 'Take off everything',
     choose: 'Choose what to wear', chooseCat: 'Choose a category', chooseOff: 'Choose what to take off', on: 'Wearing',
     stackLine: 'Stacking: ', yes: 'on', no: 'off', modeLine: 'Mode: armor slots',
     stack: 'Allow stacking (several at once)', armor: 'Armor slot mode\n§7Only for when another add-on gets in the way (outfit missing or drawn wrong)\nThe skin cannot be hidden in this mode',
