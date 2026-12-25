@@ -9,10 +9,10 @@ export const NA_STR = {
     ok: 'รวมได้', maybe: 'อาจเพี้ยน', no: 'รวมไม่ได้', checkEmpty: 'ใส่ไฟล์แล้วจะบอกตรงนี้ว่าอะไรรวมได้ อะไรมีปัญหา',
     packName: 'ชื่อแพ็ก', packDefault: 'ตู้เสื้อผ้า', build: 'แปลงชุด', building: 'กำลังแปลง…', needPick: 'เลือกชุดอย่างน้อย 1 ชุด', count: '{0} ชุดในแพ็กนี้', many: 'แนะนำไม่เกิน 30 ชุดต่อแพ็ก ยิ่งเยอะเกมยิ่งโหลดนาน',
     done: 'เสร็จแล้ว', again: 'ดาวน์โหลดอีกครั้ง', share: 'ส่งเข้า Minecraft',
-    how: 'วิธีใช้ในเกม', how1: 'เปิดไฟล์ .mcaddon ด้วย Minecraft แล้วเปิดทั้ง Behavior Pack และ Resource Pack ในโลก', how2: 'กดใช้ไอเทมไม้แขวนเสื้อ แล้วเลือกชุดในเมนู ถ้าใช้เมนูของแอดออนเดิม ให้กดใช้ไอเทมของแอดออนนั้นแทน', oldMenu: 'ใช้เมนูของแอดออนเดิม', oldMenuNote: 'ชุดที่เลือกมีเมนูของตัวเองอยู่แล้ว จึงไม่แจกไอเทมไม้แขวนเสื้อซ้ำ', oldMenuGive: 'ไม่ได้แจกไม้แขวนเสื้อ ถ้าอยากเปิดตั้งค่าใส่ซ้อนหรือโหมดช่องเกราะ พิมพ์ /give @s {0}', how3: 'ในรายการ Resource Pack ให้เอาแพ็กที่ขึ้นต้นว่า [เอาไว้เหนือแอดออนหัว/ชุด/ฟิก] ไว้บนสุด', how4: 'แอดออนชุดเดิมไม่ต้องลงแล้ว ส่วนแอดออนที่มีไฟล์แก้ตัวผู้เล่นยังต้องลงไว้ใต้แพ็กนี้', how5: 'ถ้าชุดไม่ขึ้นเพราะทับกับแอดออนอื่น เปิด "โหมดใส่ช่องเกราะ" ในตั้งค่าของเมนู',
+    how: 'วิธีใช้ในเกม', how1: 'เปิดไฟล์ .mcaddon ด้วย Minecraft แล้วเปิดทั้ง Behavior Pack และ Resource Pack ในโลก', how2: 'กดใช้ไอเทมไม้แขวนเสื้อ แล้วเลือกชุดในเมนู แอดออนที่มีเมนูของตัวเอง ให้กดใช้ไอเทมของแอดออนนั้น', oneMenu: 'รวมทุกชุดในเมนูเดียว', oneMenuNote: 'ถ้าไม่ติ๊ก จะแยกเมนูตามต้นฉบับ: แอดออนที่มีเมนูของตัวเองใช้ไอเทมของตัวเอง ชุดที่เหลืออยู่ในไม้แขวนเสื้อ', oldMenuGive: 'ไม่ได้แจกไม้แขวนเสื้อ ถ้าอยากเปิดตั้งค่าใส่ซ้อนหรือโหมดช่องเกราะ พิมพ์ /give @s {0}', how3: 'ในรายการ Resource Pack ให้เอาแพ็กที่ขึ้นต้นว่า [เอาไว้เหนือแอดออนหัว/ชุด/ฟิก] ไว้บนสุด', how4: 'แอดออนชุดเดิมไม่ต้องลงแล้ว ส่วนแอดออนที่มีไฟล์แก้ตัวผู้เล่นยังต้องลงไว้ใต้แพ็กนี้', how5: 'ถ้าชุดไม่ขึ้นเพราะทับกับแอดออนอื่น เปิด "โหมดใส่ช่องเกราะ" ในตั้งค่าของเมนู',
     rights: 'โมเดลเป็นของผู้สร้างเดิม ขออนุญาตก่อนแจกหรือนำขึ้นเซิร์ฟเวอร์',
     refused_locked: 'ไฟล์เข้ารหัสไว้ เปิดไม่ได้', refused_bad_zip: 'ไฟล์เสียหรือไม่ใช่แอดออน',
-    sys: 'เอาระบบเดิมมาด้วย', sys_script: 'สคริปต์', sys_functions: 'ฟังก์ชัน', sys_world: 'มอนสเตอร์ บล็อก และตัวควบคุม', sys_on: 'เอาระบบเดิมมาด้วย ({0}) สคริปต์เดิมจะเห็นชุดที่เลือกในเมนูเหมือนใส่เกราะ', sys_merged: 'สคริปต์เดิมมีแค่เมนูใส่ชุด จึงรวมเข้าเมนูเดียวให้ ไม่มีไอเทมเมนูซ้ำ', sys_people: 'ชุดนี้ล็อกไว้ให้เฉพาะบางชื่อผู้เล่น ล็อกนี้ยังอยู่หลังแปลง', sys_molang: 'ระบบเดิมบางส่วนเช็กเกราะด้วยสูตรของเกม ส่วนนั้นจะไม่เห็นชุดที่ใส่แบบไม่ใช้ช่องเกราะ', sys_packs: 'ไฟล์นี้มีแพ็กระบบเดิมเพิ่ม {0} แพ็ก ต้องเปิดให้ครบ และเอาแอดออนต้นฉบับออกจากโลก', how6: 'ถ้าเอาระบบเดิมมาด้วย ให้เปิดแพ็กที่ขึ้นต้นว่า [ระบบเดิม] ให้ครบทุกแพ็ก และเอาแอดออนต้นฉบับออก ไม่อย่างนั้นสคริปต์จะทำงานซ้อนกัน',
+    sys: 'เอาระบบเดิมมาด้วย', sys_script: 'สคริปต์', sys_functions: 'ฟังก์ชัน', sys_world: 'มอนสเตอร์ บล็อก และตัวควบคุม', sys_on: 'เอาระบบเดิมมาด้วย ({0}) สคริปต์เดิมจะเห็นชุดที่เลือกในเมนูเหมือนใส่เกราะ', sys_own: 'มีเมนูของตัวเอง ใช้ไอเทมเมนูเดิม และแจกตามสคริปต์เดิม', sys_merged: 'สคริปต์เดิมมีแค่เมนูใส่ชุด จึงรวมเข้าเมนูเดียวให้ ไม่มีไอเทมเมนูซ้ำ', sys_people: 'ชุดนี้ล็อกไว้ให้เฉพาะบางชื่อผู้เล่น ล็อกนี้ยังอยู่หลังแปลง', sys_molang: 'ระบบเดิมบางส่วนเช็กเกราะด้วยสูตรของเกม ส่วนนั้นจะไม่เห็นชุดที่ใส่แบบไม่ใช้ช่องเกราะ', sys_packs: 'ไฟล์นี้มีแพ็กระบบเดิมเพิ่ม {0} แพ็ก ต้องเปิดให้ครบ และเอาแอดออนต้นฉบับออกจากโลก', how6: 'ถ้าเอาระบบเดิมมาด้วย ให้เปิดแพ็กที่ขึ้นต้นว่า [ระบบเดิม] ให้ครบทุกแพ็ก และเอาแอดออนต้นฉบับออก ไม่อย่างนั้นสคริปต์จะทำงานซ้อนกัน',
     n_script_stay: 'ต้องลงแอดออนนี้ไว้เหมือนเดิม สคริปต์เดิมจึงยังทำงานครบ',
     n_script: 'สคริปต์เดิม (สกิล เมนู) ไม่ได้ย้ายมาด้วย', n_own_pack: 'เป็นแพ็กจากเว็บนี้ จะรวมส่วนตัวผู้เล่นให้ใช้คู่กันได้ ถ้าอยากรวมชุดเป็นแพ็กเดียวให้ใส่ไฟล์ต้นฉบับ', n_license_file: 'มี licence ของเดิม แนบไปกับไอเทมให้แล้ว อ่านก่อนใช้: {0}', n_license_closed: 'ติด licence ของ SamSoSleepy: ใช้เล่นได้ แต่ห้ามแก้ แจก หรือขาย licence เดิมยังอยู่กับไอเทมนี้', closed: 'licence จำกัด', n_bad_json: 'มีไฟล์ที่อ่านไม่ออก {0} ไฟล์',
     n_other_slot: 'ไม่ใช่ช่องหัว ตัว ขา เท้า ข้ามไว้: {0}', n_no_attachable: 'ไม่มีโมเดล ข้ามไว้: {0}', n_no_model: 'ไม่พบโมเดลในไฟล์: {0}', n_no_picture: 'ไม่พบรูปของโมเดล: {0}', n_no_outfit: 'ไม่พบชุดที่ใส่ได้ในไฟล์นี้', n_no_attachables: 'ไฟล์นี้ไม่มีชุด',
@@ -27,10 +27,10 @@ export const NA_STR = {
     ok: 'Works', maybe: 'May look off', no: 'Cannot be used', checkEmpty: 'After you add files, this shows what works and what does not',
     packName: 'Pack name', packDefault: 'Wardrobe', build: 'Convert', building: 'Converting…', needPick: 'Select at least one outfit', count: '{0} outfit(s) in this pack', many: 'Best kept under 30 outfits per pack: more take longer to load',
     done: 'Done', again: 'Download again', share: 'Send to Minecraft',
-    how: 'How to use it in the game', how1: 'Open the .mcaddon with Minecraft, then turn on both the behavior pack and the resource pack in your world', how2: 'Use the coat hanger item and pick an outfit in the menu. If you keep the menu of the original add-on, use that add-on’s item instead', oldMenu: 'Use the original add-on’s menu', oldMenuNote: 'These outfits already come with a menu, so no second coat hanger item is given', oldMenuGive: 'No coat hanger item is given. For stacking or armor slot mode, type /give @s {0}', how3: 'In the resource pack list, keep the pack whose name starts with [Keep above head/outfit/physics add-ons] at the top', how4: 'The original outfit add-ons are no longer needed. Add-ons that change the player must stay installed, below this pack', how5: 'If an outfit does not show because of another add-on, turn on "Armor slot mode" in the menu settings',
+    how: 'How to use it in the game', how1: 'Open the .mcaddon with Minecraft, then turn on both the behavior pack and the resource pack in your world', how2: 'Use the coat hanger item and pick an outfit in the menu. For an add-on with its own menu, use that add-on’s item', oneMenu: 'Put every outfit in one menu', oneMenuNote: 'Off: menus stay as in the originals. An add-on with its own menu keeps its own item, the rest are in the coat hanger', oldMenuGive: 'No coat hanger item is given. For stacking or armor slot mode, type /give @s {0}', how3: 'In the resource pack list, keep the pack whose name starts with [Keep above head/outfit/physics add-ons] at the top', how4: 'The original outfit add-ons are no longer needed. Add-ons that change the player must stay installed, below this pack', how5: 'If an outfit does not show because of another add-on, turn on "Armor slot mode" in the menu settings',
     rights: 'Models belong to their creators. Ask before you share the pack or put it on a server',
     refused_locked: 'Encrypted file, cannot be opened', refused_bad_zip: 'Broken file or not an add-on',
-    sys: 'Bring its original systems', sys_merged: 'Its script is only a dressing menu, so it is merged into one menu: no second menu item', sys_people: 'Only certain player names may wear this outfit. That stays after converting', sys_script: 'scripts', sys_functions: 'functions', sys_world: 'mobs, blocks and controllers', sys_on: 'Its original systems come along ({0}). Its scripts see an outfit chosen in the menu as worn armor', sys_molang: 'Some of its systems check armor with game formulas. Those will not see outfits worn without armor slots', sys_packs: 'This file holds {0} more pack(s) with the original systems. Turn all of them on and remove the original add-on from the world', how6: 'If you bring the original systems, turn on every pack whose name starts with [Original] and remove the original add-on, or its scripts run twice',
+    sys: 'Bring its original systems', sys_own: 'Has its own menu: its own item, handed out by its own script', sys_merged: 'Its script is only a dressing menu, so it is merged into one menu: no second menu item', sys_people: 'Only certain player names may wear this outfit. That stays after converting', sys_script: 'scripts', sys_functions: 'functions', sys_world: 'mobs, blocks and controllers', sys_on: 'Its original systems come along ({0}). Its scripts see an outfit chosen in the menu as worn armor', sys_molang: 'Some of its systems check armor with game formulas. Those will not see outfits worn without armor slots', sys_packs: 'This file holds {0} more pack(s) with the original systems. Turn all of them on and remove the original add-on from the world', how6: 'If you bring the original systems, turn on every pack whose name starts with [Original] and remove the original add-on, or its scripts run twice',
     n_script_stay: 'Keep this add-on installed, so its scripts go on working',
     n_script: 'Its scripts (skills, menus) are not carried over', n_own_pack: 'A pack from this site: its player part is merged so both work together. To get one pack, add the original files instead', n_license_file: 'It comes with a license, kept with the item. Read it first: {0}', n_license_closed: 'Under SamSoSleepy’s license: fine to play with, not to edit, share or sell. The license stays with this item', closed: 'Restricted license', n_bad_json: '{0} file(s) could not be read',
     n_other_slot: 'Not worn on head, chest, legs or feet, skipped: {0}', n_no_attachable: 'No model, skipped: {0}', n_no_model: 'Model missing from the file: {0}', n_no_picture: 'Model picture missing: {0}', n_no_outfit: 'No wearable outfit in this file', n_no_attachables: 'There are no outfits in this file',
@@ -44,7 +44,7 @@ const LOOK_LIMIT = 40;
 
 export function createOutfitsPage(ctx) {
   const { esc, icon, store } = ctx;
-  const s = { files: [], picked: new Set(), noSys: new Set(), set: {}, open: null, busy: false, progress: null, result: null, looks: {}, name: store.get('naName', ''), howOpen: false, oldMenu: true };
+  const s = { files: [], picked: new Set(), noSys: new Set(), set: {}, open: null, busy: false, progress: null, result: null, looks: {}, name: store.get('naName', ''), howOpen: false, oneMenu: false };
   const t = (k, ...a) => (NA_STR[ctx.lang()][k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i] ?? '');
   let worker = null;
   const post = (m, tr) => {
@@ -53,9 +53,8 @@ export function createOutfitsPage(ctx) {
   };
   const all = () => s.files.flatMap((f) => f.outfits);
   const brings = (f) => !!f.system && !s.noSys.has(f.id);
-  const inPack = () => s.files.filter((f) => f.outfits.some((o) => s.picked.has(o.key)));
-  const hasMenu = () => { const l = inPack(); return l.length > 0 && l.every((f) => brings(f) && f.system.menu) && (l.length === 1 || !l.some((f) => f.system.only)); };
-  const merged = (f) => brings(f) && f.system.only && !(hasMenu() && s.oldMenu);
+  const hasMenu = () => s.files.some((f) => brings(f) && f.system.menu && f.outfits.some((o) => s.picked.has(o.key)));
+  const merged = (f) => brings(f) && f.system.only && s.oneMenu;
   const conf = (o) => ({ name: o.name, kind: o.kind, hide: o.hide, ...s.set[o.key] });
 
   function onMessage(m) {
@@ -106,7 +105,7 @@ export function createOutfitsPage(ctx) {
     s.result = null;
     ctx.render();
     ctx.progress(0, t('building'));
-    post({ type: 'build', picks, players: s.files.filter((f) => f.player).map((f) => f.id), packName: packName(), lang: ctx.lang(), oldMenu: s.oldMenu, state: store.get('naState:' + packName(), null) });
+    post({ type: 'build', picks, players: s.files.filter((f) => f.player).map((f) => f.id), packName: packName(), lang: ctx.lang(), oneMenu: s.oneMenu, state: store.get('naState:' + packName(), null) });
   }
 
   function report() {
@@ -114,7 +113,7 @@ export function createOutfitsPage(ctx) {
     for (const f of s.files) {
       if (f.refused) { lines.push(['no', f.name, [t('refused_' + f.refused)]]); continue; }
       const bad = f.notes.filter((n) => FATAL.has(n.code)), rest = f.notes.filter((n) => !FATAL.has(n.code)).map((n) => t(n.code === 'script' && f.player && !f.outfits.length ? 'n_script_stay' : 'n_' + n.code, n.detail));
-      if (f.system) rest.unshift(...(merged(f) ? [t('sys_merged')] : brings(f) ? [t('sys_on', f.system.has.map((k) => t('sys_' + k)).join(' · '))].concat(f.system.molang ? [t('sys_molang')] : []) : [t('n_script')]), ...(f.system.people ? [t('sys_people')] : []));
+      if (f.system) rest.unshift(...(merged(f) ? [t('sys_merged')] : brings(f) ? [t('sys_on', f.system.has.map((k) => t('sys_' + k)).join(' · '))].concat(f.system.menu && !s.oneMenu ? [t('sys_own')] : [], f.system.molang ? [t('sys_molang')] : []) : [t('n_script')]), ...(f.system.people ? [t('sys_people')] : []));
       if (f.player) lines.push(['ok', f.name, clean([t('filePlayer'), ...rest])]);
       const good = [];
       const byCode = new Map();
@@ -178,7 +177,7 @@ export function createOutfitsPage(ctx) {
         <div class="checks">${lines.length ? lines.map(([l, a, why]) => `<div class="chk ${l}"><b><span class="lvl">${t(l)}</span>${esc(a)}</b>${why.map((w) => `<small>${esc(w)}</small>`).join('')}</div>`).join('') : `<p class="muted sm">${t('checkEmpty')}</p>`}</div>
         <div class="buildbox">
           <label class="stack">${t('packName')}<input id="na-name" type="text" maxlength="60" value="${esc(s.name)}" placeholder="${t('packDefault')}"></label>
-          ${hasMenu() ? `<label class="tgl left sys"><input type="checkbox" class="ck" id="na-oldmenu" ${s.oldMenu ? 'checked' : ''} ${s.busy ? 'disabled' : ''}><span>${t('oldMenu')}</span></label><p class="note">${t('oldMenuNote')}</p>` : ''}
+          ${hasMenu() ? `<label class="tgl left sys"><input type="checkbox" class="ck" id="na-onemenu" ${s.oneMenu ? 'checked' : ''} ${s.busy ? 'disabled' : ''}><span>${t('oneMenu')}</span></label><p class="note">${t('oneMenuNote')}</p>` : ''}
           <button id="na-build" type="button" class="cta" ${s.busy || !n ? 'disabled' : ''}>${icon.down}${s.busy ? t('building') : t('build')}</button>
           <p class="note">${n ? t('count', n) + (n > 30 ? ' · ' + t('many') : '') : t('needPick')}</p>
           ${s.result ? `<div id="na-result" class="result"><p>${t('done')} <b>${esc(s.result.fileName)}</b> <span class="muted sm">v1.0.${s.result.version} · ${(s.result.blob.size / 1048576).toFixed(2)} MB</span></p>${s.result.carried ? `<p class="note">${t('sys_packs', s.result.carried)}</p>` : ''}${s.result.give ? `<p class="note">${t('oldMenuGive', s.result.give)}</p>` : ''}
@@ -193,7 +192,7 @@ export function createOutfitsPage(ctx) {
     if (el.id === 'na-files') { const l = [...el.files]; el.value = ''; addFiles(l); return false; }
     if (el.id === 'na-name') { s.name = el.value; store.set('naName', s.name); return false; }
     const d = el.dataset;
-    if (el.id === 'na-oldmenu') { s.oldMenu = el.checked; s.result = null; return true; }
+    if (el.id === 'na-onemenu') { s.oneMenu = el.checked; s.result = null; return true; }
     if (d.naPick) { if (el.checked) s.picked.add(d.naPick); else s.picked.delete(d.naPick); s.result = null; return true; }
     if (d.naSys) { if (el.checked) s.noSys.delete(d.naSys); else s.noSys.add(d.naSys); s.result = null; return true; }
     if (d.naName) { s.set[d.naName] = { ...s.set[d.naName], name: el.value }; return true; }

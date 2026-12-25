@@ -25,17 +25,16 @@ export function hangerIcon(size) {
   return encodePng({ width: size, height: size, data });
 }
 
-export async function buildOutfitPack(picks, players, { packName, lang, state, oldMenu = true, onProgress = () => {} }) {
+export async function buildOutfitPack(picks, players, { packName, lang, state, oneMenu = false, onProgress = () => {} }) {
   const text = GAME_TEXT[lang] || GAME_TEXT.th, name = String(packName || '').trim() || text.title;
   const st = { token: state?.token || newToken(), bp: state?.bp || uuid(), rp: state?.rp || uuid(), data: state?.data || uuid(), res: state?.res || uuid(), script: state?.script || uuid(), version: (Number(state?.version) || 0) + 1 };
   const systems = new Map();
   if (state?.old) st.old = { ...state.old };
   const token = st.token, BP = `${token}_BP/`, RP = `${token}_RP/`, menuItem = `${token}:menu`;
   const zip = new JSZip(), put = (p, d) => zip.file(p, d);
-  const cats = ['head', 'outfit'].filter((k) => picks.some((p) => p.kind === k)), withCats = cats.length > 1;
+  const hasOwn = (p) => !oneMenu && !!p.system && !!p.outfit.system?.menu && Object.keys(p.outfit.worn).length > 0, ownMenu = !picks.every(hasOwn), inMenu = ownMenu ? picks.filter((p) => !hasOwn(p)) : picks;
+  const cats = ['head', 'outfit'].filter((k) => inMenu.some((p) => p.kind === k)), withCats = cats.length > 1;
 
-  const own = new Set(picks.map((p) => (p.system ? p.outfit.system : null)));
-  const ownMenu = !(oldMenu && [...own].every((x) => x?.menu) && (own.size === 1 || ![...own].some((x) => x.only)) && picks.every((p) => Object.keys(p.outfit.worn).length));
   const peopleOf = (o) => { const l = o.ids.map((x) => o.system?.people?.[x]); return l.length && l.every(Boolean) ? [...new Set(l.flat())] : null; };
 
   const units = [], list = [], itemTex = { [`${token}_menu`]: { textures: `textures/${token}/menu` } }, icons = new Map();
@@ -65,12 +64,12 @@ export async function buildOutfitPack(picks, players, { packName, lang, state, o
       put(`${BP}items/${id}_${s}.json`, top + toJson({ format_version: '1.21.10', 'minecraft:item': { description: { identifier: iid, menu_category: { category: 'none' } }, components: { 'minecraft:icon': icon, 'minecraft:max_stack_size': 1, 'minecraft:display_name': { value: p.name }, 'minecraft:wearable': { slot: 'slot.armor.' + s, protection: 0 } } } }));
       put(`${RP}attachables/${id}_${s}.json`, top + toJson(armorAttachable(u, iid, s)));
     }
-    const linked = p.system && o.system && !(ownMenu && o.system.only), allowed = peopleOf(o);
+    const linked = p.system && o.system && !(oneMenu && o.system.only), allowed = peopleOf(o);
     if (linked) {
       if (!systems.has(o.system)) systems.set(o.system, { from: o.from, suits: [] });
       if (Object.keys(o.worn).length) systems.get(o.system).suits.push({ id, items: o.worn, old: Object.fromEntries(Object.entries(o.worn).reverse().map(([k, s]) => [s, k])) });
     }
-    list.push({ n: u.n, id, name: p.name, icon: itemTex[icon].textures, cat: withCats ? cats.indexOf(p.kind) : 0, places: placesOf(o, p.kind), slots, ...(allowed ? { allowed } : {}), ...(linked && Object.keys(o.worn).length ? { old: systems.get(o.system).suits.at(-1).old } : {}) });
+    list.push({ n: u.n, id, name: p.name, icon: itemTex[icon].textures, cat: withCats ? cats.indexOf(p.kind) : 0, ...(inMenu.includes(p) ? {} : { own: true }), places: placesOf(o, p.kind), slots, ...(allowed ? { allowed } : {}), ...(linked && Object.keys(o.worn).length ? { old: systems.get(o.system).suits.at(-1).old } : {}) });
   }
   for (const p of players) keep(p.license, p.from + ' (player.entity.json)');
   onProgress(0.75, 'player.entity.json');

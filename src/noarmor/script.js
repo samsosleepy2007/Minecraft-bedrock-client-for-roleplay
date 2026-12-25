@@ -3,7 +3,7 @@
 import { GROUP } from './player.js';
 
 export function menuScript(outfits, { token, menuItem, cats, text, bridge, give = true }) {
-  const J = (x) => JSON.stringify(x), lock = outfits.some((o) => o.allowed), mine = lock ? 'OUTFITS.filter((o) => may(player, o))' : 'OUTFITS';
+  const J = (x) => JSON.stringify(x), lock = outfits.some((o) => o.allowed), own = outfits.some((o) => o.own), test = [own && '!o.own', lock && 'may(player, o)'].filter(Boolean).join(' && '), mine = test ? `OUTFITS.filter((o) => ${test})` : 'OUTFITS';
   return `import { world, system, EquipmentSlot, ItemStack } from "@minecraft/server";
 import { ActionFormData, MessageFormData, ModalFormData } from "@minecraft/server-ui";
 
@@ -126,7 +126,7 @@ async function settings(player) {
 
 async function menu(player) {
   const rows = [{ text: T.settings, run: () => settings(player) }, { text: "§c" + T.off, run: () => takeOff(player) }];
-  if (CATS.length) CATS.forEach((name, c) => ${lock ? '{ const first = ' + mine + '.find((o) => o.cat === c); if (first) rows.push({ text: name, icon: first.icon, run: () => category(player, c) }); }' : 'rows.push({ text: name, icon: OUTFITS.find((o) => o.cat === c).icon, run: () => category(player, c) })'});
+  if (CATS.length) CATS.forEach((name, c) => ${test ? '{ const first = ' + mine + '.find((o) => o.cat === c); if (first) rows.push({ text: name, icon: first.icon, run: () => category(player, c) }); }' : 'rows.push({ text: name, icon: OUTFITS.find((o) => o.cat === c).icon, run: () => category(player, c) })'});
   else for (const o of ${mine}) rows.push(row(player, o));
   await page(player, T.title, "§e" + (CATS.length ? T.chooseCat : T.choose) + "\\n" + status(player) + "\\n\\n§8" + T.madeWith, rows);
 }

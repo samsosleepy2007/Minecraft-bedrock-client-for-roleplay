@@ -31,7 +31,7 @@ self.onmessage = async ({ data: msg }) => {
       send({ type: 'look', key: msg.key, geo: o.main, png: encodePng(flat) });
     } else if (msg.type === 'build') {
       const picks = msg.picks.map((p) => ({ ...p, outfit: outfits.get(p.key) })).filter((p) => p.outfit);
-      const r = await buildOutfitPack(picks, msg.players.map((id) => players.get(id)).filter(Boolean), { packName: msg.packName, lang: msg.lang, state: msg.state, oldMenu: msg.oldMenu, onProgress: (p, m) => send({ type: 'progress', p, msg: m }) });
+      const r = await buildOutfitPack(picks, msg.players.map((id) => players.get(id)).filter(Boolean), { packName: msg.packName, lang: msg.lang, state: msg.state, oneMenu: msg.oneMenu, onProgress: (p, m) => send({ type: 'progress', p, msg: m }) });
       send({ type: 'built', ...r }, [r.bytes.buffer]);
     }
   } catch (e) {

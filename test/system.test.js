@@ -43,11 +43,11 @@ const addon = () => {
   f['RP/sounds/skill.ogg'] = 'sound';
   return f;
 };
-async function make({ system = true, state, more = [], moreKind = 'outfit', files = addon(), oldMenu } = {}) {
+async function make({ system = true, state, more = [], moreKind = 'outfit', files = addon(), oneMenu } = {}) {
   const r = await readAddon('coat.mcaddon', await zipOf(files));
   const picks = r.outfits.map((outfit) => ({ outfit, name: outfit.name, kind: outfit.kind, hide: outfit.hide, system }));
   for (const f of more) for (const outfit of (await readAddon('hair.mcpack', await zipOf(f))).outfits) picks.push({ outfit, name: 'Hair', kind: moreKind, hide: 'none', system });
-  const b = await buildOutfitPack(picks, [], { packName: 'Test', lang: 'en', state, oldMenu }), out = {};
+  const b = await buildOutfitPack(picks, [], { packName: 'Test', lang: 'en', state, oneMenu }), out = {};
   for (const f of Object.values((await JSZip.loadAsync(b.bytes)).files)) if (!f.dir) out[f.name] = /\.(json|js|txt|mcfunction|lang)$/.test(f.name) ? await f.async('string') : await f.async('uint8array');
   return { ...b, r, files: out, t: b.state.token };
 }
@@ -73,7 +73,7 @@ describe('one menu item in the game', () => {
     expect([m.r.system.menu, m.ownMenu, cat(m), await bags(m)]).toEqual([true, false, 'none', 0]);
   });
   it('ours stays when asked for, when the systems stay behind, or when one outfit has no menu', async () => {
-    for (const o of [{ oldMenu: false }, { system: false }, { more: [hairFiles()] }]) { const m = await make(o); expect([m.ownMenu, cat(m), await bags(m)]).toEqual([true, 'equipment', 1]); }
+    for (const o of [{ oneMenu: true }, { system: false }, { more: [hairFiles()] }]) { const m = await make(o); expect([m.ownMenu, cat(m), await bags(m)]).toEqual([true, 'equipment', 1]); }
   });
   it('scripts that do not dress anyone, or show no menu, are not a menu', async () => {
     const a = addon(), b = addon();
@@ -102,35 +102,49 @@ describe('an add-on whose script is only a dressing menu', () => {
     const m = await make({ files: locked() });
     expect([m.r.system.only, m.ownMenu, dirs(m)]).toEqual([true, false, 4]);
   });
-  it('with others: one menu, one pair of packs, and only its people may wear it', async () => {
-    const m = await make({ files: locked(), more: [hairFiles()] }), w = await world(m);
+  it('with others: every add-on keeps its own menu, the coat hanger is for the rest', async () => {
+    const m = await make({ files: locked(), more: [hairFiles()] }), w = await world(m), rows = async (who) => (await w.use(who, 'x'))[0].b;
+    expect([m.ownMenu, m.carried.length, dirs(m), w.given(w.Ann), w.given(w.Bob)]).toEqual([true, 2, 4, 1, 1]);
+    expect([await rows(w.Ann), await rows(w.Bob)]).toEqual([['Settings', '§cTake off', 'Hair'], ['Settings', '§cTake off', 'Hair']]);
+    await w.g.use(/_1_BP/, w.Ann, 't:ui'); expect(w.on(w.Ann)).toBe('show1');
+    await w.use(w.Ann, 'Hair'); expect(w.on(w.Ann)).toBe('show2');
+    await w.g.use(/_1_BP/, w.Ann, 't:ui'); expect(w.on(w.Ann)).toBe('show1');
+    await w.use(w.Ann, 'Take off'); expect(w.on(w.Ann)).toBe('');
+    await w.g.use(/_1_BP/, w.Bob, 't:ui'); expect(w.on(w.Bob)).toBe('');
+  });
+  it('a category holding only outfits with their own menu is left out', async () => {
+    const m = await make({ files: locked(), more: [hairFiles()], moreKind: 'head' }), w = await world(m);
+    expect((await w.use(w.Ann, 'x'))[0].b).toEqual(['Settings', '§cTake off', 'Hair']);
+  });
+  it('asked to be one menu: one pair of packs, and only its people may wear it', async () => {
+    const m = await make({ files: locked(), more: [hairFiles()], oneMenu: true }), w = await world(m);
     expect([m.ownMenu, m.carried, dirs(m), w.given(w.Ann), w.given(w.Bob)]).toEqual([true, [], 2, 1, 1]);
     await w.use(w.Ann, 'Coat'); expect(w.on(w.Ann)).toBe('show1');
     expect([(await w.use(w.Bob, 'Coat')).map((f) => f.b), w.on(w.Bob)]).toEqual([[['Settings', '§cTake off', 'Hair']], '']);
     await w.use(w.Bob, 'Hair'); expect(w.on(w.Bob)).toBe('show2');
   });
   it('the people list holds in armor slot mode too', async () => {
-    const m = await make({ files: locked(), more: [hairFiles()] }), w = await world(m), id = Object.keys(m.files).map((p) => /_BP\/items\/(o\w+)_head\.json$/.exec(p)?.[1]).filter(Boolean).find((x) => m.r.outfits[0].id === x);
+    const m = await make({ files: locked(), more: [hairFiles()], oneMenu: true }), w = await world(m), id = Object.keys(m.files).map((p) => /_BP\/items\/(o\w+)_head\.json$/.exec(p)?.[1]).filter(Boolean).find((x) => m.r.outfits[0].id === x);
     w.Bob.worn.Head = w.g.item(`${m.t}:${id}_head`); w.Ann.worn.Head = w.g.item(`${m.t}:${id}_head`);
     for (let i = 0; i < 4; i++) await w.g.tick();
     expect([!!w.Bob.worn.Head, !!w.Ann.worn.Head]).toEqual([false, true]);
   });
   it('the menu asked for instead of its own, or its systems left behind: still only its people', async () => {
-    for (const o of [{ oldMenu: false }, { system: false }]) { const m = await make({ files: locked(), ...o }), w = await world(m); expect([m.ownMenu, dirs(m), w.given(w.Ann), w.given(w.Bob)]).toEqual([true, 2, 1, 0]); }
+    for (const o of [{ oneMenu: true }, { system: false }]) { const m = await make({ files: locked(), ...o }), w = await world(m); expect([m.ownMenu, dirs(m), w.given(w.Ann), w.given(w.Bob)]).toEqual([true, 2, 1, 0]); }
   });
   it('anything more than dressing comes along whole', async () => {
     for (const files of [locked({ effects: [{ id: 'speed' }] }), locked({ ng: { head: 't:x' } }), locked({}, '\nworld.afterEvents.entityHitEntity.subscribe(()=>{});'), locked({}, '\nconst WEAPONS=[];'), { ...locked(), 'BP/scripts/skill.js': 'export {};' }]) {
-      const m = await make({ files, more: [hairFiles()] });
+      const m = await make({ files, more: [hairFiles()], oneMenu: true });
       expect([m.r.system.only, dirs(m)]).toEqual([false, 4]);
       expect(m.files[`${m.t}_BP/scripts/main.js`]).toContain('"allowed":["ann"]');
     }
   });
   it('a category with nothing for this player is not shown', async () => {
-    const m = await make({ files: locked(), more: [hairFiles()], moreKind: 'head' }), w = await world(m), first = async (who) => (await w.use(who, 'x'))[0].b;
+    const m = await make({ files: locked(), more: [hairFiles()], oneMenu: true, moreKind: 'head' }), w = await world(m), first = async (who) => (await w.use(who, 'x'))[0].b;
     expect([await first(w.Ann), await first(w.Bob)]).toEqual([['Settings', '§cTake off', 'Heads', 'Outfits'], ['Settings', '§cTake off', 'Heads']]);
   });
   it('no list, nothing about it in the menu', async () => {
-    const m = await make({ files: locked({ lock: false }), more: [hairFiles()] });
+    const m = await make({ files: locked({ lock: false }), more: [hairFiles()], oneMenu: true });
     expect(m.files[`${m.t}_BP/scripts/main.js`]).not.toMatch(/allowed|may\(/);
   });
 });
