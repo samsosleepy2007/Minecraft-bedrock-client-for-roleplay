@@ -5,6 +5,7 @@ import { parseBedrockJson } from '../core/json.js';
 import { decodeImage, canDecode } from '../core/texture.js';
 import { indexGeometries, resolveGeometry, coveredLimbs, kindOf } from './model.js';
 import { stringsOf } from './scope.js';
+import { readSystem } from './system.js';
 
 const dec = new TextDecoder();
 const SLOT = { 'slot.armor.head': 'head', 'slot.armor.chest': 'chest', 'slot.armor.legs': 'legs', 'slot.armor.feet': 'feet' };
@@ -38,7 +39,7 @@ function licenseOf(files) {
 }
 
 export async function readAddon(name, data) {
-  const res = { name, refused: null, outfits: [], player: null, notes: [] };
+  const res = { name, refused: null, outfits: [], player: null, system: null, notes: [] };
   const note = (code, detail) => { if (!res.notes.some((n) => n.code === code && n.detail === detail)) res.notes.push({ code, detail }); };
   const files = new Map();
   try {
@@ -85,9 +86,8 @@ export async function readAddon(name, data) {
     if (j['minecraft:texture_set']) sets.set(p.replace(/\.texture_set\.json$/i, '').toLowerCase(), j);
   }
   if (bad) note('bad_json', String(bad));
-  if (script) note('script');
   if (res.player) res.player.rcs = rcs;
-  if (ownPack) { note('own_pack'); return res; }
+  if (ownPack) { if (script) note('script'); note('own_pack'); return res; }
 
   const rpRoots = roots.length ? roots : [''];
   const findImage = (ref) => {
@@ -131,8 +131,8 @@ export async function readAddon(name, data) {
     const o = collect(f.d);
     if (o.error) { note(o.error, `${f.id}: ${o.detail || ''}`); continue; }
     const g = byLook.get(o.look);
-    if (g) { g.ids.push(f.id); if (f.slot && !g.slots.includes(f.slot)) g.slots.push(f.slot); continue; }
-    byLook.set(o.look, Object.assign(o, { ids: [f.id], name: nameOf(f.id, f.c), slots: f.slot ? [f.slot] : [], icon: iconOf(f.c) }));
+    if (g) { g.ids.push(f.id); if (f.slot) g.worn[f.id] = f.slot; if (f.slot && !g.slots.includes(f.slot)) g.slots.push(f.slot); continue; }
+    byLook.set(o.look, Object.assign(o, { ids: [f.id], worn: f.slot ? { [f.id]: f.slot } : {}, name: nameOf(f.id, f.c), slots: f.slot ? [f.slot] : [], icon: iconOf(f.c) }));
   }
   for (const o of byLook.values()) {
     o.slots.sort((a, b) => SLOTS.indexOf(a) - SLOTS.indexOf(b));
@@ -149,6 +149,9 @@ export async function readAddon(name, data) {
     if (custom.length) o.issues.push({ code: 'material', detail: [...new Set(custom)].join(', ') });
     res.outfits.push(o);
   }
+  res.system = res.outfits.length ? readSystem(files, lang) : null;
+  for (const o of res.outfits) o.system = res.system;
+  if (script && !res.system?.has.includes('script')) note('script');
   if (!res.outfits.length && !res.player) note(atts.size ? 'no_outfit' : 'no_attachables');
   return res;
 

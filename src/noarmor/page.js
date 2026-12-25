@@ -12,6 +12,8 @@ export const NA_STR = {
     how: 'วิธีใช้ในเกม', how1: 'เปิดไฟล์ .mcaddon ด้วย Minecraft แล้วเปิดทั้ง Behavior Pack และ Resource Pack ในโลก', how2: 'กดใช้ไอเทมไม้แขวนเสื้อ แล้วเลือกชุดในเมนู', how3: 'แพ็กนี้ต้องอยู่บนสุดในรายการ Resource Pack', how4: 'แอดออนชุดเดิมไม่ต้องลงแล้ว ส่วนแอดออนที่มีไฟล์แก้ตัวผู้เล่นยังต้องลงไว้ใต้แพ็กนี้', how5: 'ถ้าชุดไม่ขึ้นเพราะทับกับแอดออนอื่น เปิด "โหมดใส่ช่องเกราะ" ในตั้งค่าของเมนู',
     rights: 'โมเดลเป็นของผู้สร้างเดิม ขออนุญาตก่อนแจกหรือนำขึ้นเซิร์ฟเวอร์',
     refused_locked: 'ไฟล์เข้ารหัสไว้ เปิดไม่ได้', refused_bad_zip: 'ไฟล์เสียหรือไม่ใช่แอดออน',
+    sys: 'เอาระบบเดิมมาด้วย', sys_script: 'สคริปต์', sys_functions: 'ฟังก์ชัน', sys_world: 'มอนสเตอร์ บล็อก และตัวควบคุม', sys_on: 'เอาระบบเดิมมาด้วย ({0}) สคริปต์เดิมจะเห็นชุดที่เลือกในเมนูเหมือนใส่เกราะ', sys_molang: 'ระบบเดิมบางส่วนเช็กเกราะด้วยสูตรของเกม ส่วนนั้นจะไม่เห็นชุดที่ใส่แบบไม่ใช้ช่องเกราะ', sys_packs: 'ไฟล์นี้มีแพ็กระบบเดิมเพิ่ม {0} แพ็ก ต้องเปิดให้ครบ และเอาแอดออนต้นฉบับออกจากโลก', how6: 'ถ้าเอาระบบเดิมมาด้วย ให้เปิดแพ็กที่ขึ้นต้นว่า [ระบบเดิม] ให้ครบทุกแพ็ก และเอาแอดออนต้นฉบับออก ไม่อย่างนั้นสคริปต์จะทำงานซ้อนกัน',
+    n_script_stay: 'ต้องลงแอดออนนี้ไว้เหมือนเดิม สคริปต์เดิมจึงยังทำงานครบ',
     n_script: 'สคริปต์เดิม (สกิล เมนู) ไม่ได้ย้ายมาด้วย', n_own_pack: 'เป็นแพ็กจากเว็บนี้ จะรวมส่วนตัวผู้เล่นให้ใช้คู่กันได้ ถ้าอยากรวมชุดเป็นแพ็กเดียวให้ใส่ไฟล์ต้นฉบับ', n_license_file: 'มี licence ของเดิม แนบไปกับไอเทมให้แล้ว อ่านก่อนใช้: {0}', n_license_closed: 'ติด licence ของ SamSoSleepy: ใช้เล่นได้ แต่ห้ามแก้ แจก หรือขาย licence เดิมยังอยู่กับไอเทมนี้', closed: 'licence จำกัด', n_bad_json: 'มีไฟล์ที่อ่านไม่ออก {0} ไฟล์',
     n_other_slot: 'ไม่ใช่ช่องหัว ตัว ขา เท้า ข้ามไว้: {0}', n_no_attachable: 'ไม่มีโมเดล ข้ามไว้: {0}', n_no_model: 'ไม่พบโมเดลในไฟล์: {0}', n_no_picture: 'ไม่พบรูปของโมเดล: {0}', n_no_outfit: 'ไม่พบชุดที่ใส่ได้ในไฟล์นี้', n_no_attachables: 'ไฟล์นี้ไม่มีชุด',
     i_binding: 'โมเดลผูกกับมือหรือกระดูกแบบพิเศษ ตำแหน่งอาจเลื่อน', i_bind_pose: 'โมเดลแบบเก่ามาก ท่าอาจเอียง', i_geo_parent: 'โมเดลต่อยอดจากของเกม บางส่วนอาจหาย', i_no_geometry: 'โมเดลสำรองหายไป: {0}', i_no_texture: 'รูปบางใบหายไป: {0}', i_no_animation: 'อนิเมชันหายไป: {0}', i_scale: 'ชุดย่อขยายตัวเองด้วยสูตร ขนาดอาจไม่เท่าเดิม', i_effects: 'เอฟเฟกต์และเสียงไม่ได้ย้ายมาด้วย', i_context: 'ใช้ค่าที่มีเฉพาะตอนใส่เกราะ บางท่าอาจต่างไป', i_picture_format: 'อ่านรูปไม่ได้ เลยเดาการซ่อนสกินไม่ได้: {0}', i_material: 'ใช้วัสดุพิเศษ ต้องลงแอดออนเดิมไว้ด้วย: {0}',
@@ -28,6 +30,8 @@ export const NA_STR = {
     how: 'How to use it in the game', how1: 'Open the .mcaddon with Minecraft, then turn on both the behavior pack and the resource pack in your world', how2: 'Use the coat hanger item and pick an outfit in the menu', how3: 'This pack must be at the top of the resource pack list', how4: 'The original outfit add-ons are no longer needed. Add-ons that change the player must stay installed, below this pack', how5: 'If an outfit does not show because of another add-on, turn on "Armor slot mode" in the menu settings',
     rights: 'Models belong to their creators. Ask before you share the pack or put it on a server',
     refused_locked: 'Encrypted file, cannot be opened', refused_bad_zip: 'Broken file or not an add-on',
+    sys: 'Bring its original systems', sys_script: 'scripts', sys_functions: 'functions', sys_world: 'mobs, blocks and controllers', sys_on: 'Its original systems come along ({0}). Its scripts see an outfit chosen in the menu as worn armor', sys_molang: 'Some of its systems check armor with game formulas. Those will not see outfits worn without armor slots', sys_packs: 'This file holds {0} more pack(s) with the original systems. Turn all of them on and remove the original add-on from the world', how6: 'If you bring the original systems, turn on every pack whose name starts with [Original] and remove the original add-on, or its scripts run twice',
+    n_script_stay: 'Keep this add-on installed, so its scripts go on working',
     n_script: 'Its scripts (skills, menus) are not carried over', n_own_pack: 'A pack from this site: its player part is merged so both work together. To get one pack, add the original files instead', n_license_file: 'It comes with a license, kept with the item. Read it first: {0}', n_license_closed: 'Under SamSoSleepy’s license: fine to play with, not to edit, share or sell. The license stays with this item', closed: 'Restricted license', n_bad_json: '{0} file(s) could not be read',
     n_other_slot: 'Not worn on head, chest, legs or feet, skipped: {0}', n_no_attachable: 'No model, skipped: {0}', n_no_model: 'Model missing from the file: {0}', n_no_picture: 'Model picture missing: {0}', n_no_outfit: 'No wearable outfit in this file', n_no_attachables: 'There are no outfits in this file',
     i_binding: 'The model is tied to a hand or bone in a special way, it may sit elsewhere', i_bind_pose: 'Very old model format, the pose may tilt', i_geo_parent: 'Builds on a model of the game, parts may be missing', i_no_geometry: 'A spare model is missing: {0}', i_no_texture: 'A picture is missing: {0}', i_no_animation: 'An animation is missing: {0}', i_scale: 'The outfit resizes itself, its size may differ', i_effects: 'Effects and sounds are not carried over', i_context: 'Reads values that only exist for worn armor, some poses may differ', i_picture_format: 'Picture unreadable, so hiding the skin could not be guessed: {0}', i_material: 'Uses a custom material, keep the original add-on installed: {0}',
@@ -40,7 +44,7 @@ const LOOK_LIMIT = 40;
 
 export function createOutfitsPage(ctx) {
   const { esc, icon, store } = ctx;
-  const s = { files: [], picked: new Set(), set: {}, open: null, busy: false, progress: null, result: null, looks: {}, name: store.get('naName', ''), howOpen: false };
+  const s = { files: [], picked: new Set(), noSys: new Set(), set: {}, open: null, busy: false, progress: null, result: null, looks: {}, name: store.get('naName', ''), howOpen: false };
   const t = (k, ...a) => (NA_STR[ctx.lang()][k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i] ?? '');
   let worker = null;
   const post = (m, tr) => {
@@ -48,6 +52,7 @@ export function createOutfitsPage(ctx) {
     worker.postMessage(m, tr || []);
   };
   const all = () => s.files.flatMap((f) => f.outfits);
+  const brings = (f) => !!f.system && !s.noSys.has(f.id);
   const conf = (o) => ({ name: o.name, kind: o.kind, hide: o.hide, ...s.set[o.key] });
 
   function onMessage(m) {
@@ -64,7 +69,7 @@ export function createOutfitsPage(ctx) {
       store.set('naState:' + packName(), m.state);
       if (s.result) URL.revokeObjectURL(s.result.url);
       const blob = new Blob([m.bytes], { type: 'application/octet-stream' });
-      s.result = { blob, url: URL.createObjectURL(blob), fileName: m.fileName, notes: m.notes, count: m.count, version: m.state.version };
+      s.result = { blob, url: URL.createObjectURL(blob), fileName: m.fileName, notes: m.notes, count: m.count, carried: m.carried.length, version: m.state.version };
       ctx.render();
       document.getElementById('na-dl')?.click();
       document.getElementById('na-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -92,7 +97,7 @@ export function createOutfitsPage(ctx) {
     post({ type: 'read', files: list }, list.map((x) => x.buffer));
   }
   function build() {
-    const picks = all().filter((o) => s.picked.has(o.key)).map((o) => ({ key: o.key, ...conf(o), name: conf(o).name.trim() || o.name }));
+    const picks = s.files.flatMap((f) => f.outfits.map((o) => [o, brings(f)])).filter(([o]) => s.picked.has(o.key)).map(([o, system]) => ({ key: o.key, system, ...conf(o), name: conf(o).name.trim() || o.name }));
     if (!picks.length) return ctx.toast(t('needPick'));
     s.busy = true;
     s.result = null;
@@ -105,7 +110,8 @@ export function createOutfitsPage(ctx) {
     const lines = [], fine = [], clean = (l) => [...new Set(l)];
     for (const f of s.files) {
       if (f.refused) { lines.push(['no', f.name, [t('refused_' + f.refused)]]); continue; }
-      const bad = f.notes.filter((n) => FATAL.has(n.code)), rest = f.notes.filter((n) => !FATAL.has(n.code)).map((n) => t('n_' + n.code, n.detail));
+      const bad = f.notes.filter((n) => FATAL.has(n.code)), rest = f.notes.filter((n) => !FATAL.has(n.code)).map((n) => t(n.code === 'script' && f.player && !f.outfits.length ? 'n_script_stay' : 'n_' + n.code, n.detail));
+      if (f.system) rest.unshift(...(brings(f) ? [t('sys_on', f.system.has.map((k) => t('sys_' + k)).join(' · '))].concat(f.system.molang ? [t('sys_molang')] : []) : [t('n_script')]));
       if (f.player) lines.push(['ok', f.name, clean([t('filePlayer'), ...rest])]);
       const good = [];
       const byCode = new Map();
@@ -156,9 +162,9 @@ export function createOutfitsPage(ctx) {
         <label class="drop ${s.busy ? 'off' : ''}" data-drop>${icon.upload}<span class="big">${t('tap')}</span><span class="muted sm">${t('types')}</span>
           <input id="na-files" type="file" multiple ${s.busy ? 'disabled' : ''}></label>
         <div id="progress" ${s.progress ? '' : 'hidden'}><div class="track"><div id="bar" style="width:${Math.round((s.progress?.p || 0) * 100)}%"></div></div><small id="pmsg">${esc(s.progress?.msg || '')}</small></div>
-        ${s.files.length ? `<ul class="files">${s.files.map((f) => `<li><span class="fname">${esc(f.name)}<small class="${f.refused ? 'bad' : ''}">${f.refused ? t('refused_' + f.refused) : [f.outfits.length || !f.player ? t('fileOutfits', f.outfits.length) : '', f.player ? t('filePlayer') : ''].filter(Boolean).join(' · ')}</small></span>
+        ${s.files.length ? `<ul class="files">${s.files.map((f) => `<li><span class="fname">${esc(f.name)}<small class="${f.refused ? 'bad' : ''}">${f.refused ? t('refused_' + f.refused) : [f.outfits.length || !f.player ? t('fileOutfits', f.outfits.length) : '', f.player ? t('filePlayer') : ''].filter(Boolean).join(' · ')}</small>${f.system ? `<label class="tgl left sys"><input type="checkbox" class="ck" data-na-sys="${f.id}" ${brings(f) ? 'checked' : ''} ${s.busy ? 'disabled' : ''}><span>${t('sys')}</span></label>` : ''}</span>
           <button type="button" class="icon x" data-na-del="${f.id}" ${s.busy ? 'disabled' : ''} aria-label="${t('remove')}: ${esc(f.name)}">${icon.close}</button></li>`).join('')}</ul>` : ''}
-        <details id="na-how" class="how2" ${s.howOpen ? 'open' : ''}><summary>${t('how')}${icon.chev}</summary><ol>${[1, 2, 3, 4, 5].map((i) => `<li>${t('how' + i)}</li>`).join('')}</ol></details>
+        <details id="na-how" class="how2" ${s.howOpen ? 'open' : ''}><summary>${t('how')}${icon.chev}</summary><ol>${[1, 2, 3, 4, 5, 6].map((i) => `<li>${t('how' + i)}</li>`).join('')}</ol></details>
       </section>
       <section class="card col wide">
         ${ctx.stepHead(2, t('s2') + (list.length ? ` <span class="muted">${list.length}</span>` : ''), list.length ? `<button id="na-all" type="button" class="link">${t(n === list.length ? 'pickNone' : 'pickAll')}</button>` : '')}
@@ -171,7 +177,7 @@ export function createOutfitsPage(ctx) {
           <label class="stack">${t('packName')}<input id="na-name" type="text" maxlength="60" value="${esc(s.name)}" placeholder="${t('packDefault')}"></label>
           <button id="na-build" type="button" class="cta" ${s.busy || !n ? 'disabled' : ''}>${icon.down}${s.busy ? t('building') : t('build')}</button>
           <p class="note">${n ? t('count', n) + (n > 30 ? ' · ' + t('many') : '') : t('needPick')}</p>
-          ${s.result ? `<div id="na-result" class="result"><p>${t('done')} <b>${esc(s.result.fileName)}</b> <span class="muted sm">v1.0.${s.result.version} · ${(s.result.blob.size / 1048576).toFixed(2)} MB</span></p>
+          ${s.result ? `<div id="na-result" class="result"><p>${t('done')} <b>${esc(s.result.fileName)}</b> <span class="muted sm">v1.0.${s.result.version} · ${(s.result.blob.size / 1048576).toFixed(2)} MB</span></p>${s.result.carried ? `<p class="note">${t('sys_packs', s.result.carried)}</p>` : ''}
             <div class="btns"><a id="na-dl" class="btn" href="${s.result.url}" download="${esc(s.result.fileName)}">${icon.down}${t('again')}</a><button id="na-share" type="button" class="btn">${icon.share}${t('share')}</button></div></div>` : ''}
           <p class="note">${t('rights')}</p>
         </div>
@@ -184,6 +190,7 @@ export function createOutfitsPage(ctx) {
     if (el.id === 'na-name') { s.name = el.value; store.set('naName', s.name); return false; }
     const d = el.dataset;
     if (d.naPick) { if (el.checked) s.picked.add(d.naPick); else s.picked.delete(d.naPick); s.result = null; return true; }
+    if (d.naSys) { if (el.checked) s.noSys.delete(d.naSys); else s.noSys.add(d.naSys); s.result = null; return true; }
     if (d.naName) { s.set[d.naName] = { ...s.set[d.naName], name: el.value }; return true; }
     return false;
   }

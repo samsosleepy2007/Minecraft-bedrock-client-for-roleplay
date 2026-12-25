@@ -3,7 +3,7 @@
 
 export const GAME_TEXT = {
   th: {
-    title: 'ตู้เสื้อผ้า', item: 'ตู้เสื้อผ้า', head: 'หัว', outfit: 'ชุด', settings: 'ตั้งค่า', off: 'ถอดออก', back: 'กลับ', offAll: 'ถอดทั้งหมด',
+    carried: '[ระบบเดิม]', title: 'ตู้เสื้อผ้า', item: 'ตู้เสื้อผ้า', head: 'หัว', outfit: 'ชุด', settings: 'ตั้งค่า', off: 'ถอดออก', back: 'กลับ', offAll: 'ถอดทั้งหมด',
     choose: 'เลือกชุดที่ต้องการใส่', chooseCat: 'เลือกหมวดหมู่', chooseOff: 'เลือกชุดที่จะถอด', on: 'ใส่อยู่',
     stackLine: 'ใส่ซ้อนกัน: ', yes: 'เปิด', no: 'ปิด', modeLine: 'โหมด: ใส่ช่องเกราะ',
     stack: 'ใส่ซ้อนกันได้ (หลายชิ้นพร้อมกัน)', armor: 'โหมดใส่ช่องเกราะ\n§7ใช้ตอนชุดทับกับแอดออนอื่นจริง ๆ (ชุดไม่ขึ้นหรือแสดงผิด)\nโหมดนี้ซ่อนสกินไม่ได้',
@@ -13,7 +13,7 @@ export const GAME_TEXT = {
     desc: 'รวม {0} ชุด ใส่ได้โดยไม่ใช้ช่องเกราะ\nแปลงด้วย SleepyArmor Lite · โมเดลเป็นของผู้สร้างเดิม ขออนุญาตก่อนแจกต่อ',
   },
   en: {
-    title: 'Wardrobe', item: 'Wardrobe', head: 'Heads', outfit: 'Outfits', settings: 'Settings', off: 'Take off', back: 'Back', offAll: 'Take off everything',
+    carried: '[Original]', title: 'Wardrobe', item: 'Wardrobe', head: 'Heads', outfit: 'Outfits', settings: 'Settings', off: 'Take off', back: 'Back', offAll: 'Take off everything',
     choose: 'Choose what to wear', chooseCat: 'Choose a category', chooseOff: 'Choose what to take off', on: 'Wearing',
     stackLine: 'Stacking: ', yes: 'on', no: 'off', modeLine: 'Mode: armor slots',
     stack: 'Allow stacking (several at once)', armor: 'Armor slot mode\n§7Only for when another add-on gets in the way (outfit missing or drawn wrong)\nThe skin cannot be hidden in this mode',
@@ -25,7 +25,7 @@ export const GAME_TEXT = {
 };
 export const fill = (s, ...a) => s.replace(/\{(\d)\}/g, (_, i) => a[i]);
 
-export const noticeText = (list, licenses = []) => `[ภาษาไทย]
+export const noticeText = (list, licenses = [], carried = []) => `[ภาษาไทย]
 แพ็กนี้แปลงมาจากแอดออนที่ผู้ใช้เลือกเอง ด้วยเว็บ SleepyArmor Lite
 - โมเดล รูป และอนิเมชันเป็นของผู้สร้างเดิม เว็บนี้ไม่ได้เป็นเจ้าของ
 - ก่อนแจกหรือนำขึ้นเซิร์ฟเวอร์ ต้องได้รับอนุญาตจากเจ้าของเดิม
@@ -39,7 +39,11 @@ This pack was converted by its user from add-ons they chose, with SleepyArmor Li
 
 จาก / From:
 ${list.map((x) => '- ' + x).join('\n')}
-${licenses.length ? `
+${carried.length ? `
+ระบบเดิมของแอดออน (สคริปต์ ฟังก์ชัน) มาเป็นแพ็กแยกในไฟล์นี้ ต้องเปิดใช้ทุกแพ็ก และเอาแอดออนต้นฉบับออก
+The original systems (scripts, functions) come as separate packs in this file. Turn all of them on and remove the original add-on.
+${carried.map((x) => '- ' + x).join('\n')}
+` : ''}${licenses.length ? `
 ----------------------------------------------------------------
 ไอเทมที่มี licence เดิมติดมา · Items that keep their own license
 ----------------------------------------------------------------

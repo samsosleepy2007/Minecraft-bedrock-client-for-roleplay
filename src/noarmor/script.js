@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
 import { GROUP } from './player.js';
 
-export function menuScript(outfits, { token, menuItem, cats, text }) {
+export function menuScript(outfits, { token, menuItem, cats, text, bridge }) {
   const J = (x) => JSON.stringify(x);
   return `import { world, system, EquipmentSlot, ItemStack } from "@minecraft/server";
 import { ActionFormData, MessageFormData, ModalFormData } from "@minecraft/server-ui";
@@ -29,10 +29,17 @@ const shown = (player) => (armorMode(player) ? [] : chosen(player));
 
 // player.id -> how often "nothing on" is still repeated after the last outfit came off; then this player costs nothing
 const offLeft = new Map();
-function send(player) {
+${bridge ? `const LINKED = OUTFITS.filter((o) => o.old), tagOf = (o) => "${token}_" + o.id;
+function mark(player) {
+  try {
+    const tags = player.getTags(), on = armorMode(player) ? wornSlots(player).map((w) => slotItems.get(w.item.typeId)) : chosen(player);
+    for (const o of LINKED) { const want = on.includes(o); if (want !== tags.includes(tagOf(o))) { if (want) player.addTag(tagOf(o)); else player.removeTag(tagOf(o)); } }
+  } catch (e) {}
+}
+` : ''}function send(player) {
   const on = shown(player);
   if (on.length) offLeft.set(player.id, 3);
-  for (let g = 0; g * ${GROUP} < OUTFITS.length; g++) {
+${bridge ? '  mark(player);\n' : ''}  for (let g = 0; g * ${GROUP} < OUTFITS.length; g++) {
     let bits = 0, set = "";
     OUTFITS.slice(g * ${GROUP}, (g + 1) * ${GROUP}).forEach((o, i) => { const v = on.includes(o) ? 1 : 0; bits += v << i; set += "v.${token}_show" + o.n + " = " + v + "; "; });
     try { player.playAnimation("animation.${token}.set_" + g + "_" + bits, { controller: "${token}_set_" + g, stopExpression: set + "return q.any_animation_finished;" }); } catch (e) {}
@@ -71,7 +78,7 @@ async function wearSlot(player, o) {
   }
   if (!canStack(player)) for (const w of wornSlots(player)) if (w.slot !== slot) equip(player, w.slot, null);
   player.sendMessage(equip(player, slot, o.slots[slot.key]) ? "§a" + fill(T.wore, o.name) : "§c" + T.fail);
-}
+${bridge ? '  mark(player);\n' : ''}}
 
 function setArmorMode(player, on) {
   player.setDynamicProperty(ARMOR, on ? true : undefined);
@@ -102,7 +109,7 @@ async function takeOff(player) {
     ? wornSlots(player).map((w) => ({ name: slotItems.get(w.item.typeId).name + " (" + w.slot.label + ")", run: () => equip(player, w.slot, null) }))
     : shown(player).map((o) => ({ name: o.name, run: () => save(player, chosen(player).filter((x) => x !== o)) }));
   if (!list.length) return player.sendMessage("§e" + T.nothing);
-  const off = (w) => { w.run(); player.sendMessage("§e" + fill(T.took, w.name)); };
+  const off = (w) => { w.run();${bridge ? " mark(player);" : ""} player.sendMessage("§e" + fill(T.took, w.name)); };
   if (list.length === 1) return off(list[0]);
   await page(player, T.off, T.chooseOff, [{ text: "§c" + T.offAll, run: () => list.forEach(off) }].concat(list.map((w) => ({ text: "§c" + w.name, run: () => off(w) }))));
 }
@@ -129,10 +136,27 @@ world.afterEvents.itemUse.subscribe((ev) => {
   if (ev.itemStack?.typeId === MENU_ITEM) system.run(() => { menu(player).catch(() => {}); });
 });
 
-// repeated for players who just joined or came into view · only for those wearing an outfit
+${bridge ? `system.afterEvents.scriptEventReceive.subscribe((ev) => {
+  const player = ev.sourceEntity, msg = String(ev.message).trim();
+  if (!player || player.typeId !== "minecraft:player") return;
+  if (ev.id === "${token}:wear") {
+    const o = LINKED.find((x) => x.id === msg), cur = chosen(player);
+    if (!o) return;
+    if (armorMode(player)) { const slot = SLOTS.find((x) => o.old[x.key]); if (!wornSlots(player).some((w) => slotItems.get(w.item.typeId) === o)) equip(player, slot, o.slots[slot.key]); mark(player); }
+    else if (!cur.includes(o)) save(player, cur.filter((x) => canStack(player) || !x.places.some((p) => o.places.includes(p))).concat(o));
+    else mark(player);
+  } else if (ev.id === "${token}:off") {
+    const gone = (o) => o.id === msg || (!!o.old && !!o.old[msg]);
+    if (armorMode(player)) { for (const w of wornSlots(player)) if (gone(slotItems.get(w.item.typeId))) equip(player, w.slot, null); mark(player); }
+    else if (chosen(player).some(gone)) save(player, chosen(player).filter((o) => !gone(o)));
+    else mark(player);
+  }
+}, { namespaces: ["${token}"] });
+
+` : ''}// repeated for players who just joined or came into view · only for those wearing an outfit
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
-    if (!shown(player).length) { const n = offLeft.get(player.id); if (!n) continue; if (n > 1) offLeft.set(player.id, n - 1); else offLeft.delete(player.id); }
+${bridge ? '    if (armorMode(player)) mark(player);\n' : ''}    if (!shown(player).length) { const n = offLeft.get(player.id); if (!n) continue; if (n > 1) offLeft.set(player.id, n - 1); else offLeft.delete(player.id); }
     send(player);
   }
 }, 40);
@@ -141,7 +165,7 @@ world.afterEvents.playerSpawn.subscribe((ev) => {
   if (!ev.initialSpawn) return;
   const player = ev.player;
   system.runTimeout(() => {
-    try {
+${bridge ? '    mark(player);\n' : ''}    try {
       const bag = player.getComponent("minecraft:inventory").container;
       for (let i = 0; i < bag.size; i++) if (bag.getItem(i)?.typeId === MENU_ITEM) return;
       if (bag.addItem(new ItemStack(MENU_ITEM, 1))) player.dimension.spawnItem(new ItemStack(MENU_ITEM, 1), player.location);

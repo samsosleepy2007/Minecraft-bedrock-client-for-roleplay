@@ -1,0 +1,177 @@
+/*! SleepyArmor Lite — Copyright (C) 2026 SamSoSleepy (SleepyShop)
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 — free for noncommercial use, see LICENSE. */
+import { describe, it, expect } from 'vitest';
+import JSZip from 'jszip';
+import { readAddon } from '../src/noarmor/read.js';
+import { buildOutfitPack } from '../src/noarmor/pack.js';
+import { expandCommand } from '../src/noarmor/bridge.js';
+import { zipOf, coatFiles, hairFiles } from './fixtures/outfitAddon.js';
+import { game } from './fixtures/game.js';
+
+const SKILL = `import { world, system, ItemStack, EquipmentSlot } from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
+const eq = (p) => p.getComponent("minecraft:equippable");
+system.runInterval(() => {
+  for (const p of world.getPlayers()) {
+    const it = eq(p).getEquipment(EquipmentSlot.Chest);
+    if (it?.typeId === "t:coat_chest") p.runCommand("effect @s speed");
+    p.runCommand("effect @s[hasitem={item=t:coat_head,location=slot.armor.head}] jump");
+    const s = eq(p).getEquipmentSlot(EquipmentSlot.Legs);
+    if (s.hasItem() && s.typeId === "t:coat_legs") { s.nameTag = "legs " + ((s.nameTag ? +s.nameTag.split(" ")[1] : 0) + 1); p.setDynamicProperty("legs", s.getItem().nameTag); }
+  }
+}, 20);
+world.afterEvents.itemUse.subscribe(async (ev) => {
+  if (ev.itemStack.typeId !== "t:skill") return;
+  const p = ev.source, r = await new ActionFormData().title("Skill").button("Wear").button("Off").button("Swap").show(p);
+  if (r.canceled) return;
+  if (r.selection === 0) for (const k of ["Head", "Chest", "Legs", "Feet"]) eq(p).setEquipment(k, new ItemStack("t:coat_" + k.toLowerCase(), 1));
+  if (r.selection === 1) for (const k of ["Head", "Chest", "Legs", "Feet"]) eq(p).setEquipment(k, undefined);
+  if (r.selection === 2) eq(p).setEquipment("Chest", new ItemStack("minecraft:diamond_chestplate", 1));
+});
+`;
+const uuids = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'];
+const addon = () => {
+  const f = coatFiles();
+  f['BP/manifest.json'] = '/*\nKEEP THIS NOTICE\n*/\n' + JSON.stringify({ format_version: 2, header: { name: 'pack.name', description: 'x', uuid: uuids[0], version: [2, 3, 4], min_engine_version: [1, 21, 0] }, modules: [{ type: 'data', uuid: '33333333-3333-4333-8333-333333333333', version: [1, 0, 0] }, { type: 'script', language: 'javascript', uuid: '44444444-4444-4444-8444-444444444444', version: [1, 0, 0], entry: 'scripts/main.js' }], dependencies: [{ uuid: uuids[1], version: [2, 3, 4] }, { module_name: '@minecraft/server', version: '1.15.0' }, { module_name: '@minecraft/server-ui', version: '1.3.0' }] });
+  f['RP/manifest.json'] = { format_version: 2, header: { name: 'pack.name', description: 'x', uuid: uuids[1], version: [2, 3, 4], min_engine_version: [1, 21, 0] }, modules: [{ type: 'resources', uuid: '55555555-5555-4555-8555-555555555555', version: [1, 0, 0] }], dependencies: [{ uuid: uuids[0], version: [2, 3, 4] }] };
+  f['RP/texts/en_US.lang'] = 'pack.name=Coat Skills\n';
+  f['BP/scripts/main.js'] = SKILL;
+  f['BP/functions/coat.mcfunction'] = '# skills\neffect @a[hasitem={item=t:coat_head,location=slot.armor.head}] glow\r\neffect @a[hasitem={item=t:coat_head,location=slot.armor.head,quantity=0}] plain\nreplaceitem entity @s slot.armor.head 0 t:coat_head 1 0\n';
+  f['BP/functions/off.mcfunction'] = 'replaceitem entity @s slot.armor.head 0 air';
+  f['BP/entities/pet.json'] = { format_version: '1.21.0', 'minecraft:entity': { description: { identifier: 't:pet' }, events: { 't:go': { queue_command: { command: 'effect @a[hasitem={item=t:coat_chest}] pet' } } } } };
+  f['RP/sleepy_project.json'] = '{"data":"SECRET"}';
+  f['RP/sounds/skill.ogg'] = 'sound';
+  return f;
+};
+async function make({ system = true, state, more = [], files = addon() } = {}) {
+  const r = await readAddon('coat.mcaddon', await zipOf(files));
+  const picks = r.outfits.map((outfit) => ({ outfit, name: outfit.name, kind: outfit.kind, hide: outfit.hide, system }));
+  for (const f of more) for (const outfit of (await readAddon('hair.mcpack', await zipOf(f))).outfits) picks.push({ outfit, name: 'Hair', kind: 'outfit', hide: 'none', system });
+  const b = await buildOutfitPack(picks, [], { packName: 'Test', lang: 'en', state }), out = {};
+  for (const f of Object.values((await JSZip.loadAsync(b.bytes)).files)) if (!f.dir) out[f.name] = /\.(json|js|txt|mcfunction|lang)$/.test(f.name) ? await f.async('string') : await f.async('uint8array');
+  return { ...b, r, files: out, t: b.state.token };
+}
+const J = (s) => JSON.parse(s.replace(/^\s*\/\*[\s\S]*?\*\/\s*/, ''));
+
+describe('commands that look for armor', () => {
+  const items = { 't:head': { id: 'o1', slot: 'head', tag: 'x_o1' }, 't:chest': { id: 'o1', slot: 'chest', tag: 'x_o1' } }, ex = (c) => expandCommand(c, items, 'x');
+  it('worn as armor or without it, never both at once', () => expect(ex('effect @a[r=5,hasitem={item=t:head,location=slot.armor.head}] speed 1')).toEqual(['effect @a[r=5,tag=!x_o1,hasitem={item=t:head,location=slot.armor.head}] speed 1', 'effect @a[r=5,tag=x_o1] speed 1']));
+  it('a set of pieces, other items stay', () => expect(ex('say @a[hasitem=[{item=t:head,location=slot.armor.head},{item=t:chest},{item=minecraft:stick}]]')[1]).toBe('say @a[tag=x_o1,tag=x_o1,hasitem={item=minecraft:stick}]'));
+  it('not wearing it', () => expect(ex('say @a[hasitem={item=t:head,quantity=0}]')).toEqual(['say @a[tag=!x_o1,hasitem={item=t:head,quantity=0}]']));
+  it('what has nothing to do with it stays letter by letter', () => { for (const c of ['say hi', 'effect @a[hasitem={item=minecraft:stick}] speed', 'say @a[hasitem={item=t:head,location=slot.weapon.mainhand}]', 'replaceitem entity @s slot.armor.head 0 minecraft:stone 1 0', 'execute @a ~~~ replaceitem entity @s slot.armor.head 0 t:head', 'say @a[hasitem={item=t:head', 'say @a[name="a,[b"]']) expect(ex(c)).toEqual([c]); });
+  it('putting it on and off by command', () => {
+    expect(ex('execute as @a at @s run replaceitem entity @s[tag=a] slot.armor.head 0 destroy t:head 1 0')).toEqual(['execute as @a at @s run execute as @s[tag=a] run scriptevent x:wear o1']);
+    expect(ex('replaceitem entity @a[hasitem={item=t:head}] slot.armor.head 0 air')).toEqual(['execute as @a[tag=!x_o1,hasitem={item=t:head}] run scriptevent x:off head', 'execute as @a[tag=x_o1] run scriptevent x:off head', 'replaceitem entity @a[tag=!x_o1,hasitem={item=t:head}] slot.armor.head 0 air', 'replaceitem entity @a[tag=x_o1] slot.armor.head 0 air']);
+  });
+});
+
+describe('the original packs come along', () => {
+  it('whole, under new ids, tied to each other, scripts untouched', async () => {
+    const { files: f, t, r, carried } = await make(), bp = J(f[`${t}_1_BP/manifest.json`]), rp = J(f[`${t}_1_RP/manifest.json`]);
+    expect([r.system.has, r.notes]).toEqual([['script', 'functions', 'world'], []]);
+    expect(carried).toEqual(['[Original] Coat Skills BP (coat.mcaddon)', '[Original] Coat Skills RP (coat.mcaddon)']);
+    expect([bp.header.name, bp.dependencies[0].uuid, rp.dependencies[0].uuid]).toEqual(['[Original] Coat Skills', rp.header.uuid, bp.header.uuid]);
+    const ids = [bp, rp].flatMap((m) => [m.header.uuid, ...m.modules.map((x) => x.uuid)]);
+    expect(new Set(ids).size).toBe(5);
+    expect(ids.some((x) => /^(\d)\1{7}-/.test(x))).toBe(false);
+    expect(f[`${t}_1_BP/manifest.json`].startsWith('/*\nKEEP THIS NOTICE\n*/')).toBe(true);
+    expect(f[`${t}_1_BP/scripts/main.js`]).toBe(SKILL);
+    expect(bp.dependencies.slice(1)).toEqual([{ module_name: '@minecraft/server', version: '1.15.0' }, { module_name: '@minecraft/server-ui', version: '1.3.0' }]);
+    expect(f[`${t}_1_RP/sounds/skill.ogg`]).toBeTruthy();
+    expect(Object.keys(f).filter((p) => /sleepy_project/.test(p))).toEqual([]);
+    expect(JSON.stringify(Object.values(f))).not.toContain('SECRET');
+    expect(f[`${t}_BP/README.txt`]).toContain('[Original] Coat Skills BP');
+  });
+  it('the ids stay when the pack is built again', async () => {
+    const a = await make(), b = await make({ state: a.state }), m = (x) => J(x.files[`${x.t}_1_BP/manifest.json`]);
+    expect(m(b).header.uuid).toBe(m(a).header.uuid);
+    expect(m(b).modules.map((x) => x.uuid)).toEqual(m(a).modules.map((x) => x.uuid));
+    expect(m(b).header.version[2]).toBe(m(a).header.version[2] + 1);
+  });
+  it('turned off: one pair of packs, nothing about it inside', async () => {
+    const { files: f, t, state } = await make({ system: false });
+    expect([...new Set(Object.keys(f).map((p) => p.split('/')[0]))].sort()).toEqual([`${t}_BP`, `${t}_RP`]);
+    expect(f[`${t}_BP/scripts/main.js`]).not.toMatch(/scriptEventReceive|mark\(|"old"/);
+    expect(state.old).toBeUndefined();
+  });
+  it('an add-on without systems adds no pack', async () => {
+    const { files: f } = await make({ files: hairFiles() });
+    expect(new Set(Object.keys(f).map((p) => p.split('/')[0])).size).toBe(2);
+  });
+});
+
+describe.each([1, 2])('the original scripts in the game, api %i', (major) => {
+  const start = async (o) => { const m = await make(o), g = game(m.files, { major }), ann = g.newPlayer('Ann'), bob = g.newPlayer('Bob'); await g.spawn(ann); await g.spawn(bob); g.state.effects.length = 0; const menu = `${m.t}:menu`; return { ...m, g, ann, bob, on: () => Object.keys(ann.V).filter((k) => ann.V[k]).map((k) => k.split('_').pop()).join(), our: (...a) => g.use(/^na[^_]+_BP/, ann, menu, ...a), old: (...a) => g.use(/_1_BP/, ann, 't:skill', ...a), fx: async () => { g.state.effects.length = 0; await g.tick(); return [...g.state.effects].sort(); } }; };
+  it('see an outfit chosen in the new menu as worn armor', async () => {
+    const w = await start();
+    expect(w.g.state.warnings).toEqual([]);
+    expect(await w.fx()).toEqual([]);
+    await w.our('Coat');
+    expect([w.on(), w.ann.worn]).toEqual(['show1', {}]);
+    expect(await w.fx()).toEqual(['Ann jump', 'Ann speed']);
+    await w.our('Take off');
+    expect([w.on(), await w.fx(), [...w.ann.tags]]).toEqual(['', [], []]);
+  });
+  it('their own menu dresses without armor slots and undresses', async () => {
+    const w = await start();
+    w.ann.worn.Chest = w.g.item('minecraft:iron_chestplate');
+    await w.old('Wear');
+    expect([w.on(), w.ann.worn.Chest.typeId, Object.keys(w.ann.worn)]).toEqual(['show1', 'minecraft:iron_chestplate', ['Chest']]);
+    expect(await w.fx()).toEqual(['Ann jump', 'Ann speed']);
+    await w.old('Off');
+    expect([w.on(), w.ann.worn.Chest?.typeId, [...w.ann.tags]]).toEqual(['', undefined, []]);
+    await w.old('Wear'); await w.old('Swap');
+    expect([w.on(), w.ann.worn.Chest.typeId]).toEqual(['', 'minecraft:diamond_chestplate']);
+  });
+  it('what they write on the piece stays while it is worn', async () => {
+    const w = await start();
+    await w.our('Coat'); await w.g.tick(); await w.g.tick(); await w.g.tick();
+    expect(w.g.state.packs.find((k) => /_1_BP/.test(k.dir)).wrap(w.ann).getDynamicProperty('legs')).toBe('legs 3');
+  });
+  it('the piece really worn as armor still works', async () => {
+    const w = await start();
+    w.ann.worn.Chest = w.g.item('t:coat_chest'); w.ann.worn.Head = w.g.item('t:coat_head');
+    expect(await w.fx()).toEqual(['Ann jump', 'Ann speed']);
+    await w.our('Coat');
+    expect(await w.fx()).toEqual(['Ann jump', 'Ann speed']);
+  });
+  it('functions and events of the add-on', async () => {
+    const w = await start(), fn = `${w.t}_1_BP/functions/`;
+    await w.g.run(w.ann, fn + 'coat.mcfunction');
+    expect([w.on(), w.ann.worn, w.g.state.effects]).toEqual(['show1', {}, ['Ann plain', 'Bob plain']]);
+    w.g.state.effects.length = 0;
+    await w.g.run(w.bob, fn + 'coat.mcfunction');
+    expect(w.g.state.effects).toEqual(['Ann glow', 'Bob plain']);
+    expect(J(w.files[`${w.t}_1_BP/entities/pet.json`])['minecraft:entity'].events['t:go'].queue_command.command).toEqual([expect.stringContaining('tag=!'), expect.stringMatching(/^effect @a\[tag=\w+\] pet$/)]);
+    await w.g.run(w.ann, fn + 'off.mcfunction');
+    expect(w.on()).toBe('');
+  });
+  it('armor slot mode: the same, and noticed when the armor is taken off by hand', async () => {
+    const w = await start();
+    await w.our('Settings', [false, true]);
+    await w.our('Coat', 'Head');
+    expect([w.on(), w.ann.worn.Head.typeId]).toEqual(['', expect.stringMatching(/_head$/)]);
+    expect(await w.fx()).toEqual(['Ann jump', 'Ann speed']);
+    delete w.ann.worn.Head;
+    await w.g.tick();
+    expect(await w.fx()).toEqual([]);
+    await w.old('Wear');
+    expect(Object.values(w.ann.worn).map((x) => x.typeId)).toEqual([expect.stringMatching(new RegExp(`^${w.t}:o`))]);
+    await w.old('Off');
+    expect(w.ann.worn).toEqual({});
+  });
+  it('someone else and other items are left alone', async () => {
+    const w = await start({ more: [hairFiles()] });
+    await w.our('Hair');
+    expect([await w.fx(), [...w.ann.tags]]).toEqual([[], []]);
+    await w.old('Swap');
+    expect([w.ann.worn.Chest.typeId, w.on()]).toEqual(['minecraft:diamond_chestplate', 'show2']);
+  });
+  it('a game that does not allow it: scripts still run, and the log says so', async () => {
+    const m = await make(), g = game(m.files, { major, frozen: true }), ann = g.newPlayer('Ann');
+    expect(g.state.warnings.join()).toMatch(/cannot see outfits/);
+    ann.worn.Chest = g.item('t:coat_chest');
+    await g.tick();
+    expect(g.state.effects).toContain('Ann speed');
+  });
+});

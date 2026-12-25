@@ -84,6 +84,7 @@ npm run pages # build + copy to repo root (index.html, assets/) — run before e
 ```
 - `web/index.html` ซอร์สหน้าเว็บ · `index.html` + `assets/` ที่ root = เว็บที่ build แล้ว (ใช้ได้ทั้ง Source แบบ GitHub Actions และ Deploy from branch)
 - `src/core/` ตัวประมวลผล pack (scanner, molang, geometry, texture, builder, settings)
+- ระบบเดิมของแอดออน (สคริปต์ ฟังก์ชัน) มาด้วยเป็นแพ็กแยก `[ระบบเดิม]`: `src/noarmor/system.js` ยกแพ็กเดิมมาทั้งชุด, `src/noarmor/bridge.js` ทำให้สคริปต์เดิมเห็นชุดที่ใส่แบบไม่ใช้ช่องเกราะเป็นเกราะ (คุยกันด้วย tag และ scriptevent)
 - `src/noarmor/` หน้าแปลงให้ไม่ใช้เกราะ (read อ่านไฟล์, convert แปลงชุด, player รวม player.entity.json, script เมนูในเกม, pack, page หน้าเว็บ)
 - `src/worker.js` ประมวลผลใน Web Worker · `src/main.js` UI · `test/` unit test + fixture เกราะตัวอย่าง
 

@@ -104,7 +104,7 @@ describe('reading add-ons', () => {
     expect(r.outfits.length).toBe(1);
     const o = r.outfits[0];
     expect([o.name, o.slots, o.kind, o.hide, !!o.icon]).toEqual(['Coat', ['head', 'chest', 'legs', 'feet'], 'outfit', 'all', true]);
-    expect(r.notes.map((n) => n.code)).toEqual(['script']);
+    expect([r.notes, r.system.has]).toEqual([[], ['script']]);
     expect(o.issues.map((i) => i.code).sort()).toEqual(['effects', 'no_animation']);
   });
   it('a resource pack on its own, long hair is still a head', async () => {
@@ -197,7 +197,7 @@ describe('the pack', () => {
     const sealed = (o) => `/*\n${HEAD}\n*/\n` + JSON.stringify(o).replace(/"(?:[^"\\]|\\.)*"/g, (q) => '"' + [...JSON.parse(q)].map((c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')).join('') + '"');
     const f = Object.fromEntries(Object.entries(coatFiles()).map(([p, d]) => [p, /\.json$/.test(p) && typeof d === 'object' ? sealed(d) : d]));
     const r = await read({ ...f, 'BP/LICENSE.txt': LIC, 'RP/LICENSE.txt': LIC, 'RP/sleepy_project.json': '{"format":"locked","data":"SECRET"}' }, 'coat.mcaddon');
-    expect([r.refused, r.outfits.length, r.outfits[0].license.closed, r.notes.map((n) => n.code)]).toEqual([null, 1, true, ['license_closed', 'script']]);
+    expect([r.refused, r.outfits.length, r.outfits[0].license.closed, r.notes.map((n) => n.code)]).toEqual([null, 1, true, ['license_closed']]);
     const hair = (await read(hairFiles())).outfits[0], b = await build([pick(hair, { name: 'Hair' }), pick(r.outfits[0], { name: 'Coat' })]), t = b.t;
     for (const side of ['BP', 'RP']) expect(b.files[`${t}_${side}/licenses/1/LICENSE.txt`]).toBe(LIC);
     for (const d of ['models/entity', 'textures']) { expect(b.files[`${t}_RP/${d}/${t}/2/LICENSE.txt`]).toBe(LIC); expect(b.files[`${t}_RP/${d}/${t}/1/LICENSE.txt`]).toBeUndefined(); }
